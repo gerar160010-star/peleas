@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Torneo del Eclipse Carmesí — Demo Jugable 3v3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Cinzel:wght@700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #07040a;
+      color: #f3e8ff;
+      overflow-x: hidden;
+      user-select: none;
+    }
+    .font-arcade { font-family: 'Press Start 2P', monospace; }
+    .font-gothic { font-family: 'Cinzel', serif; }
+    .gothic-panel {
+      background: linear-gradient(145deg, rgba(24, 12, 34, 0.94), rgba(10, 5, 16, 0.97));
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      box-shadow: 0 0 28px rgba(153, 27, 27, 0.25), inset 0 0 18px rgba(88, 28, 135, 0.25);
+    }
+    .char-card {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .char-card:hover:not(.locked) {
+      transform: translateY(-3px) scale(1.03);
+      border-color: #f87171;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.65);
+    }
+    .char-card.selected-p1 {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, rgba(153, 27, 27, 0.55), rgba(30, 10, 20, 0.95));
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.85);
+    }
+    .char-card.selected-p2 {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.55), rgba(10, 20, 35, 0.95));
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
+    }
+    .menu-btn {
+      transition: all 0.18s ease;
+    }
+    .menu-btn:hover, .menu-btn.active-menu {
+      transform: translateX(6px);
+      border-color: #ef4444;
+      background: linear-gradient(90deg, rgba(185, 28, 28, 0.55), rgba(30, 12, 36, 0.9));
+      box-shadow: 0 0 20px rgba(220, 38, 38, 0.5);
+    }
+    canvas {
+      image-rendering: pixelated;
+    }
+    .touch-pad-zone {
+      touch-action: none;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f0716; }
+    ::-webkit-scrollbar-thumb { background: #7f1d1d; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-red-950/35 via-[#07040a] to-black">
+
+  <!-- Barra Superior -->
+  <header class="w-full border-b border-red-900/50 bg-black/85 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex items-center gap-3 cursor-pointer" id="btnLogoHome">
+      <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-red-700 via-rose-600 to-amber-400 flex items-center justify-center shadow-lg shadow-red-600/40">
+        <span class="text-lg">🌑</span>
+      </div>
+      <div>
+        <h1 class="font-gothic font-black text-base sm:text-lg tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-rose-200 to-purple-400">
+          EL TORNEO DEL ECLIPSE CARMESÍ
+        </h1>
+        <p class="text-[10px] text-purple-300/80 uppercase tracking-widest">3v3 Tag-Team • 21 Luchadores • 4 Escenarios • Online P2P</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnNavHome" class="px-2.5 py-1.5 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-gray-200 transition">
+        🏰 Menú
+      </button>
+      <button id="btnNavGrimoire" class="px-2.5 py-1.5 rounded-lg bg-purple-950/80 hover:bg-purple-900 border border-purple-700 text-xs font-semibold text-purple-200 transition">
+        📖 Finales (<span id="unlockedEndingsCount">0</span>/42)
+      </button>
+      <button id="btnUnlockMalakor" class="px-2.5 py-1.5 rounded-lg bg-amber-950/80 hover:bg-amber-900 border border-amber-600/70 text-xs font-semibold text-amber-300 transition">
+        👑 Desbloquear Malakor
+      </button>
+      <button id="btnToggleControls" class="px-2.5 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-700/70 text-xs font-semibold text-red-200 transition">
+        🎮 Controles
+      </button>
+    </div>
+  </header>
+
+  <!-- PANTALLA 1: MENÚ PRINCIPAL INTERACTIVO -->
+  <main id="titleScreen" class="flex-1 relative flex items-center justify-center p-4 overflow-hidden">
+    <canvas id="titleBgCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-80"></canvas>
+
+    <div class="relative z-10 max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <!-- Columna Izquierda: Título y Modos -->
+      <div class="lg:col-span-7 gothic-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/80 border border-red-700/60 text-[10px] font-arcade text-red-300 mb-4">
+            <span>🩸 EDICIÓN ARCADE COMPETITIVA 3V3</span>
+          </div>
+          <h2 class="font-gothic font-black text-3xl sm:text-5xl leading-tight text-transparent bg-clip-text bg-gradient-to-b from-white via-rose-200 to-red-500 drop-shadow-[0_4px_18px_rgba(220,38,38,0.5)]">
+            EL TORNEO DEL<br>ECLIPSE CARMESÍ
+          </h2>
+          <p class="mt-3 text-xs sm:text-sm text-gray-300 leading-relaxed max-w-xl">
+            Cada mil años, la Corona del Crepúsculo concede <strong class="text-amber-300">un único deseo absoluto</strong>. Forma tu escuadrón de 3 combatientes, domina el <em>Super Dash</em>, <em>Vanish</em> y <em>Sparking Blast</em>, y desafía a <strong class="text-red-400">Malakor Prime</strong>.
+          </p>
+        </div>
+
+        <!-- Botones Principales de Modo -->
+        <div class="mt-6 space-y-2.5" id="mainMenuButtons">
+          <button data-mode="story" class="menu-btn active-menu w-full text-left px-4 py-3 rounded-xl bg-black/60 border border-red-900/60 flex items-center justify-between group">
+            <div>
+              <div class="font-arcade text-xs sm:text-sm text-rose-300 group-hover:text-white">📜 MODO HISTORIA (5 CAPÍTULOS)</div>
+              <div class="text-[11px] text-gray-400 mt-1">Campaña narrativa con diálogos, sub-jefes, Malakor Prime y 42 finales desbloqueables.</div>
+            </div>
+            <span class="text-red-400 font-arcade text-xs">▶</span>
+          </button>
+
+          <button data-mode="arcade" class="menu-btn w-full text-left px-4 py-3 rounded-xl bg-black/60 border border-purple-900/60 flex items-center justify-between group">
+            <div>
+              <div class="font-arcade text-xs sm:text-sm text-purple-300 group-hover:text-white">⚔️ ARCADE VS JEFE FINAL</div>
+              <div class="text-[11px] text-gray-400 mt-1">Combate directo 3v3 en el escenario elegido contra Malakor Prime en sus 2 fases.</div>
+            </div>
+            <span class="text-purple-400 font-arcade text-xs">▶</span>
+          </button>
+
+          <button data-mode="local2p" class="menu-btn w-full text-left px-4 py-3 rounded-xl bg-black/60 border border-sky-900/60 flex items-center justify-between group">
+            <div>
+              <div class="font-arcade text-xs sm:text-sm text-sky-300 group-hover:text-white">👥 MULTIJUGADOR LOCAL (2 JUGADORES)</div>
+              <div class="text-[11px] text-gray-400 mt-1">Duelo 3v3 en el mismo teclado o mandos USB/Bluetooth (Gamepad API).</div>
+            </div>
+            <span class="text-sky-400 font-arcade text-xs">▶</span>
+          </button>
+
+          <button data-mode="online" class="menu-btn w-full text-left px-4 py-3 rounded-xl bg-black/60 border border-cyan-900/60 flex items-center justify-between group">
+            <div>
+              <div class="font-arcade text-xs sm:text-sm text-cyan-300 group-hover:text-white">🌐 CONECTAR SALA 2 JUGADORES (ONLINE P2P / LINK)</div>
+              <div class="text-[11px] text-gray-400 mt-1">Crea una sala con código, copia el enlace <code class="text-cyan-300">?room=CÓDIGO</code> y juega entre dos navegadores.</div>
+            </div>
+            <span class="text-cyan-400 font-arcade text-xs">▶</span>
+          </button>
+
+          <button data-mode="training" class="menu-btn w-full text-left px-4 py-3 rounded-xl bg-black/60 border border-emerald-900/60 flex items-center justify-between group">
+            <div>
+              <div class="font-arcade text-xs sm:text-sm text-emerald-300 group-hover:text-white">🧪 SALA DE ENTRENAMIENTO</div>
+              <div class="text-[11px] text-gray-400 mt-1">Barra de energía al máximo, regeneración continua y práctica libre de combos.</div>
+            </div>
+            <span class="text-emerald-400 font-arcade text-xs">▶</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Vitrina Interactiva -->
+      <div class="lg:col-span-5 gothic-panel rounded-2xl p-5 flex flex-col items-center justify-between text-center">
+        <div class="w-full flex items-center justify-between text-[11px] text-gray-400 border-b border-purple-900/50 pb-2">
+          <span class="font-arcade text-[9px] text-amber-300">ASPIRANTES DEL ABISMO</span>
+          <span id="showcaseCounter">1 / 21</span>
+        </div>
+
+        <div class="my-4 relative flex flex-col items-center">
+          <div class="w-40 h-40 rounded-2xl bg-gradient-to-b from-purple-950/60 to-black border border-red-700/50 flex items-center justify-center shadow-inner">
+            <canvas id="showcaseSpriteCanvas" width="96" height="96" class="w-32 h-32"></canvas>
+          </div>
+          <span id="showcaseFaction" class="mt-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-950 text-red-300 border border-red-800">Los Ambiciosos</span>
+          <h3 id="showcaseName" class="font-gothic font-black text-2xl text-white mt-1">Demetrius</h3>
+          <p id="showcaseTitle" class="text-xs text-rose-300 font-semibold">El Tirano de Sangre</p>
+          <p id="showcaseQuote" class="text-xs text-gray-400 italic mt-2 px-3">"Toda voluntad viviente se arrodillará ante la Corona Carmesí."</p>
+        </div>
+
+        <div class="w-full flex items-center justify-between gap-2 pt-2 border-t border-purple-900/50">
+          <button id="btnShowcasePrev" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold">◀ Anterior</button>
+          <button id="btnShowcaseSelect" class="flex-1 py-1.5 rounded-lg bg-red-800 hover:bg-red-700 text-white text-xs font-bold">Elegir este Líder</button>
+          <button id="btnShowcaseNext" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold">Siguiente ▶</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PANTALLA 2: SELECCIÓN DE EQUIPO 3V3, ESCENARIO Y SALA -->
+  <section id="selectScreen" class="hidden flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex-col gap-3">
+    <!-- Barra Superior de Configuración -->
+    <div class="gothic-panel rounded-2xl p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+      <div class="lg:col-span-6 flex flex-wrap items-center gap-2">
+        <span id="modeBadge" class="px-3 py-1 rounded-lg bg-red-900/80 border border-red-500 font-arcade text-[10px] text-white">MODO HISTORIA</span>
+        <div id="playerTurnTabs" class="hidden inline-flex rounded-lg overflow-hidden border border-zinc-700">
+          <button id="tabSelectP1" class="px-3 py-1 text-xs font-bold bg-red-700 text-white">Editando P1</button>
+          <button id="tabSelectP2" class="px-3 py-1 text-xs font-bold bg-zinc-900 text-gray-300">Editando P2</button>
+        </div>
+        <button id="btnRandomTeam" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-semibold text-gray-200">
+          🎲 Equipo Aleatorio
+        </button>
+      </div>
+
+      <!-- Panel Multijugador Online / WebRTC P2P / Sala de Código -->
+      <div id="onlineRoomPanel" class="hidden lg:col-span-6 bg-black/60 border border-cyan-700/70 rounded-lg p-2.5 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="font-arcade text-[9px] text-cyan-300">🌐 CONEXIÓN DE SALA P2P — 2 JUGADORES</span>
+          <span id="roomStatusBadge" class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-gray-300 font-semibold">Desconectado</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
+          <input id="roomCodeInput" type="text" maxlength="10" value="ECLIPSE1" class="w-28 px-2 py-1 rounded bg-zinc-900 border border-cyan-500/70 text-cyan-200 font-mono uppercase text-xs" placeholder="CÓDIGO">
+          <button id="btnCreateRoom" type="button" class="px-2.5 py-1 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-semibold">Crear Sala</button>
+          <button id="btnJoinRoom" type="button" class="px-2.5 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">Unirse</button>
+          <button id="btnCopyRoomLink" type="button" class="px-2.5 py-1 rounded bg-emerald-800 hover:bg-emerald-700 text-emerald-100 font-semibold">🔗 Copiar Link</button>
+          <button id="btnSimPeer" type="button" class="px-2 py-1 rounded bg-purple-900 hover:bg-purple-800 border border-purple-500 text-purple-200 font-semibold">Simular P2</button>
+          <span id="roomPingLabel" class="ml-auto text-[10px] font-mono text-emerald-400">Ping: --</span>
+        </div>
+        <div id="roomShareFeedback" class="text-[10px] text-cyan-200/90 mt-1 truncate">
+          Publica la página, crea una sala y comparte el enlace con ?room=CÓDIGO para conectar a dos jugadores por internet.
+        </div>
+      </div>
+
+      <!-- Selector de Escenario (4 Escenarios + Aleatorio) -->
+      <div id="stageSelectorBox" class="lg:col-span-6 flex flex-wrap items-center justify-end gap-1.5">
+        <span class="text-[11px] font-bold text-purple-300 mr-1">🏟️ Escenario:</span>
+        <div id="stageButtons" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Slots de Equipo P1 (y P2 en multijugador) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div id="p1SlotsWrapper" class="lg:col-span-12 gothic-panel rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-arcade text-[10px] text-red-400">ESCUADRÓN JUGADOR 1 (POINT / MID / ANCHOR + ASISTENCIAS A/B/C)</span>
+          <span id="p1TeamSynergy" class="text-[11px] text-amber-300 font-semibold">Sinergia: Equilibrada</span>
+        </div>
+        <div id="teamSlots" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <div id="p2SlotsWrapper" class="hidden lg:col-span-6 gothic-panel rounded-2xl p-3 border-sky-700/60">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-arcade text-[10px] text-sky-400">ESCUADRÓN JUGADOR 2 / RIVAL</span>
+          <span id="p2TeamLabel" class="text-[11px] text-sky-300 font-semibold">Listo</span>
+        </div>
+        <div id="p2TeamSlots" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Filtros por Facción + Roster de 21 Luchadores -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-8 gothic-panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="font-arcade text-[10px] text-purple-300">ASPIRANTES (20 + 1 DESBLOQUEABLE)</span>
+          <div class="flex flex-wrap gap-1" id="factionFilters">
+            <button data-faction="ALL" class="faction-btn px-2 py-1 rounded bg-red-800 text-white text-[11px] font-bold">Todos (21)</button>
+            <button data-faction="Ambiciosos" class="faction-btn px-2 py-1 rounded bg-zinc-800 text-gray-300 text-[11px] font-semibold">Ambiciosos</button>
+            <button data-faction="Malditos" class="faction-btn px-2 py-1 rounded bg-zinc-800 text-gray-300 text-[11px] font-semibold">Malditos</button>
+            <button data-faction="Guardianes" class="faction-btn px-2 py-1 rounded bg-zinc-800 text-gray-300 text-[11px] font-semibold">Guardianes</button>
+            <button data-faction="Jefe" class="faction-btn px-2 py-1 rounded bg-zinc-800 text-amber-300 text-[11px] font-semibold">👑 Jefe</button>
+          </div>
+        </div>
+        <div id="rosterGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2 max-h-[380px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Ficha Técnica Competitiva + Botón Iniciar -->
+      <div class="lg:col-span-4 gothic-panel rounded-2xl p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3 border-b border-purple-900/60 pb-3">
+            <canvas id="previewCanvas" width="72" height="72" class="w-16 h-16 rounded-xl bg-black/70 border border-purple-700/60"></canvas>
+            <div>
+              <span id="previewFaction" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-red-950 text-red-300 font-bold">Ambiciosos</span>
+              <h3 id="previewName" class="font-gothic font-black text-xl text-white mt-0.5">Demetrius</h3>
+              <p id="previewArchetype" class="text-xs text-purple-300">Zoner / Presión Pesada • Rol: Point</p>
+            </div>
+          </div>
+
+          <div class="mt-3 space-y-2 text-xs">
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="bg-black/50 p-1.5 rounded border border-purple-900/40">
+                <div class="text-[10px] text-gray-400">SALUD</div>
+                <div id="statHp" class="font-bold text-emerald-400">10,500</div>
+              </div>
+              <div class="bg-black/50 p-1.5 rounded border border-purple-900/40">
+                <div class="text-[10px] text-gray-400">VELOCIDAD</div>
+                <div id="statSpd" class="font-bold text-sky-400">Media</div>
+              </div>
+              <div class="bg-black/50 p-1.5 rounded border border-purple-900/40">
+                <div class="text-[10px] text-gray-400">ALCANCE</div>
+                <div id="statRng" class="font-bold text-amber-400">Muy Alto</div>
+              </div>
+            </div>
+
+            <div class="bg-black/50 p-2 rounded-lg border border-purple-900/40">
+              <span class="font-bold text-amber-300">Rasgo Único:</span>
+              <span id="previewGimmick" class="text-gray-300">Edictos de Sangre.</span>
+            </div>
+
+            <div class="bg-black/50 p-2 rounded-lg border border-purple-900/40 space-y-1 text-[11px]">
+              <div><span class="text-rose-400 font-bold">Assist A:</span> <span id="prevAssistA" class="text-gray-300">Proyectil</span></div>
+              <div><span class="text-sky-400 font-bold">Assist B:</span> <span id="prevAssistB" class="text-gray-300">Antiaéreo</span></div>
+              <div><span class="text-amber-400 font-bold">Assist C:</span> <span id="prevAssistC" class="text-gray-300">Tracking</span></div>
+            </div>
+
+            <div class="bg-black/50 p-2 rounded-lg border border-purple-900/40 text-[11px]">
+              <div><span class="text-rose-400 font-bold">Súper Nv.1:</span> <span id="previewSuper1" class="text-gray-200">Ejecución Imperial</span></div>
+              <div class="mt-0.5"><span class="text-amber-400 font-bold">Súper Nv.3:</span> <span id="previewSuper3" class="text-gray-200">El Trono del Tirano</span></div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btnStartBattle" class="mt-4 w-full py-3.5 rounded-xl bg-gradient-to-r from-red-700 via-rose-600 to-purple-800 hover:from-red-600 hover:to-purple-700 font-arcade text-xs text-white shadow-lg shadow-red-700/40 border border-rose-400/50 transition transform active:scale-95">
+          ⚔️ ¡ENTRAR AL TORNEO!
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 3: ESCENA NARRATIVA DEL MODO HISTORIA -->
+  <section id="storyCutsceneScreen" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 flex-col justify-center">
+    <div class="gothic-panel rounded-2xl p-6 sm:p-8 border-2 border-red-600/70">
+      <div class="flex items-center justify-between border-b border-red-900/60 pb-3 mb-4">
+        <div>
+          <span id="storyChapterTag" class="font-arcade text-[10px] text-amber-400">CAPÍTULO 1 DE 5</span>
+          <h2 id="storyChapterTitle" class="font-gothic font-black text-2xl sm:text-3xl text-white mt-1">El Umbral del Eclipse</h2>
+        </div>
+        <span id="storyStageBadge" class="px-3 py-1 rounded-full bg-purple-950 border border-purple-700 text-xs text-purple-200">Catedral Invertida</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center my-4">
+        <div class="sm:col-span-4 flex flex-col items-center bg-black/50 p-3 rounded-xl border border-red-900/40">
+          <canvas id="storyHeroCanvas" width="80" height="80" class="w-24 h-24"></canvas>
+          <span id="storyHeroName" class="font-bold text-sm text-rose-300 mt-1">Demetrius</span>
+          <span class="text-[10px] text-gray-400">Líder de Escuadrón</span>
+        </div>
+        <div class="sm:col-span-8 bg-black/60 p-4 rounded-xl border border-purple-900/50 space-y-3 text-xs sm:text-sm leading-relaxed">
+          <p id="storyNarrativeText" class="text-gray-200">La luna de sangre se alza sobre el Abismo Nocturno...</p>
+          <div class="p-3 rounded-lg bg-red-950/40 border-l-4 border-red-500">
+            <div id="storySpeakerName" class="font-bold text-rose-300 text-xs uppercase">Demetrius:</div>
+            <p id="storyDialogueText" class="italic text-gray-100 mt-0.5">"Nadie se interpondrá entre mi trono y la Corona del Crepúsculo."</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-red-900/60">
+        <div class="text-xs text-gray-400">
+          Rivales del capítulo: <strong id="storyEnemyNames" class="text-rose-300">Ignis, Morgana, Kage</strong>
+        </div>
+        <button id="btnProceedStoryBattle" class="px-6 py-3 rounded-xl bg-gradient-to-r from-red-700 to-purple-800 hover:from-red-600 hover:to-purple-700 font-arcade text-xs text-white shadow-lg">
+          ⚔️ COMENZAR COMBATE
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 4: ARENA DE COMBATE 3V3 -->
+  <section id="battleScreen" class="hidden flex-1 flex-col items-center justify-between sm:justify-center p-1.5 sm:p-4">
+    <div class="w-full max-w-6xl flex flex-col gap-1.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2">
+          <button id="btnBackToSelect" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs text-gray-300">
+            ← Abandonar
+          </button>
+          <span id="battleHeaderInfo" class="font-arcade text-[9px] sm:text-[10px] text-amber-300">ARCADE • CATEDRAL INVERTIDA</span>
+        </div>
+        <div class="hidden md:flex flex-wrap gap-1.5 text-[10px] text-gray-400">
+          <span class="bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">P1: <b class="text-white">WASD</b> Mover • <b class="text-white">J/K/L</b> Golpes • <b class="text-amber-300">I</b> SuperDash • <b class="text-cyan-300">O</b> Vanish • <b class="text-rose-400">H</b> Súper • <b class="text-emerald-300">1/2</b> Assist • <b class="text-purple-300">Q/E</b> Relevo • <b class="text-yellow-300">Espacio</b> Sparking • <b class="text-pink-300">T</b> Burla</span>
+        </div>
+      </div>
+
+      <div class="relative w-full rounded-xl sm:rounded-2xl overflow-hidden border-2 border-red-800/80 shadow-[0_0_40px_rgba(185,28,28,0.4)] bg-black">
+        <canvas id="gameCanvas" width="1100" height="540" class="w-full h-auto block max-h-[56vh] sm:max-h-none object-contain"></canvas>
+      </div>
+
+      <!-- Controles Táctiles Responsivos: Joystick Virtual Izquierdo + Botonera Arcade Derecha -->
+      <div id="mobileTouchControls" class="lg:hidden touch-pad-zone mt-1 bg-zinc-950/90 border border-red-900/50 rounded-2xl p-2.5 sm:p-4 flex items-center justify-between gap-2 select-none">
+        <!-- Joystick Virtual (Joycon Touch) -->
+        <div class="flex flex-col items-center justify-center shrink-0">
+          <div id="virtualJoystickBase" class="touch-pad-zone relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-zinc-900 to-black border-2 border-red-700/70 shadow-[inset_0_0_18px_rgba(220,38,38,0.35)] flex items-center justify-center">
+            <span class="absolute top-1.5 text-[9px] text-red-400/60 font-bold">▲</span>
+            <span class="absolute bottom-1.5 text-[9px] text-red-400/60 font-bold">▼</span>
+            <span class="absolute left-2 text-[9px] text-red-400/60 font-bold">◀</span>
+            <span class="absolute right-2 text-[9px] text-red-400/60 font-bold">▶</span>
+            <div id="virtualJoystickKnob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-red-700 via-rose-600 to-amber-500 border-2 border-rose-200 shadow-[0_0_15px_rgba(239,68,68,0.8)] pointer-events-none transition-transform duration-75"></div>
+          </div>
+          <span class="text-[9px] text-gray-400 mt-1 font-semibold tracking-wider uppercase">Stick Táctil</span>
+        </div>
+
+        <!-- Panel Central Rápido (Asistencias, Relevos, Sparking y Burla) -->
+        <div class="grid grid-cols-2 gap-1.5 flex-1 max-w-[170px]">
+          <button data-touch="assist1" class="touch-pad-zone py-2 px-1 rounded-lg bg-emerald-950/90 border border-emerald-600/70 text-[10px] font-bold text-emerald-200 active:scale-95 active:bg-emerald-700">🤝 A1</button>
+          <button data-touch="assist2" class="touch-pad-zone py-2 px-1 rounded-lg bg-emerald-950/90 border border-emerald-600/70 text-[10px] font-bold text-emerald-200 active:scale-95 active:bg-emerald-700">🤝 A2</button>
+          <button data-touch="tag1" class="touch-pad-zone py-2 px-1 rounded-lg bg-purple-950/90 border border-purple-600/70 text-[10px] font-bold text-purple-200 active:scale-95 active:bg-purple-700">🔄 Rel.1</button>
+          <button data-touch="tag2" class="touch-pad-zone py-2 px-1 rounded-lg bg-purple-950/90 border border-purple-600/70 text-[10px] font-bold text-purple-200 active:scale-95 active:bg-purple-700">🔄 Rel.2</button>
+          <button data-touch="sparking" class="touch-pad-zone py-2 px-1 rounded-lg bg-amber-950/90 border border-amber-500/80 text-[10px] font-bold text-amber-300 active:scale-95 active:bg-amber-700">🔥 Spark</button>
+          <button data-touch="taunt" class="touch-pad-zone py-2 px-1 rounded-lg bg-pink-950/90 border border-pink-600/70 text-[10px] font-bold text-pink-200 active:scale-95 active:bg-pink-700">🎭 Burla</button>
+        </div>
+
+        <!-- Botonera Arcade Derecha (Golpes y Técnicas Especiales) -->
+        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 shrink-0">
+          <button data-touch="superdash" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-900/90 border-2 border-amber-400 text-[10px] font-arcade text-amber-100 shadow active:scale-90 active:bg-amber-600 flex flex-col items-center justify-center leading-tight">
+            <span>SD</span>
+            <span class="text-[7px] font-sans">Dash</span>
+          </button>
+          <button data-touch="vanish" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-cyan-900/90 border-2 border-cyan-400 text-[10px] font-arcade text-cyan-100 shadow active:scale-90 active:bg-cyan-600 flex flex-col items-center justify-center leading-tight">
+            <span>VN</span>
+            <span class="text-[7px] font-sans">Vanish</span>
+          </button>
+          <button data-touch="super" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-purple-700 to-rose-700 border-2 border-yellow-300 text-[10px] font-arcade text-white shadow-lg shadow-rose-600/40 active:scale-90 flex flex-col items-center justify-center leading-tight">
+            <span>SP</span>
+            <span class="text-[7px] font-sans">Súper</span>
+          </button>
+          <button data-touch="light" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-rose-900/90 border-2 border-rose-400 text-xs font-arcade text-white shadow active:scale-90 active:bg-rose-600 flex flex-col items-center justify-center leading-tight">
+            <span>L</span>
+            <span class="text-[7px] font-sans">Débil</span>
+          </button>
+          <button data-touch="medium" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-red-800/90 border-2 border-red-400 text-xs font-arcade text-white shadow active:scale-90 active:bg-red-600 flex flex-col items-center justify-center leading-tight">
+            <span>M</span>
+            <span class="text-[7px] font-sans">Medio</span>
+          </button>
+          <button data-touch="heavy" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-red-950 border-2 border-amber-500 text-xs font-arcade text-amber-200 shadow active:scale-90 active:bg-red-700 flex flex-col items-center justify-center leading-tight">
+            <span>H</span>
+            <span class="text-[7px] font-sans">Fuerte</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 5: GRIMORIO DE LOS 42 FINALES -->
+  <section id="grimoireScreen" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 flex-col gap-4">
+    <div class="gothic-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-gothic font-black text-2xl text-purple-200">📖 GRIMORIO DE LA CORONA DEL CREPÚSCULO</h2>
+        <p class="text-xs text-gray-400">Desbloquea los 21 Finales Serios/Canónicos y los 21 Finales Graciosos/Absurdos venciendo a Malakor Prime.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnRevealAllEndings" class="px-3 py-1.5 rounded-lg bg-amber-900/80 hover:bg-amber-800 border border-amber-500 text-xs font-bold text-amber-200">
+          ✨ Revelar Todos los Finales (42/42)
+        </button>
+        <button id="btnCloseGrimoire" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">
+          Volver
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div id="grimoireCharList" class="lg:col-span-4 gothic-panel rounded-2xl p-3 max-h-[520px] overflow-y-auto space-y-1.5"></div>
+      <div id="grimoireDetailPane" class="lg:col-span-8 gothic-panel rounded-2xl p-5 flex flex-col justify-between"></div>
+    </div>
+  </section>
+
+  <!-- MODAL DE FINAL DE CAMPAÑA -->
+  <div id="endingModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="gothic-panel max-w-2xl w-full rounded-2xl p-6 border-2 border-amber-500/80 relative">
+      <div class="flex items-center justify-between mb-3">
+        <span id="endingBadge" class="px-3 py-1 rounded-full text-xs font-arcade bg-amber-900/90 text-amber-200 border border-amber-400">
+          FINAL CANÓNICO DESBLOQUEADO
+        </span>
+        <span id="endingCharTag" class="text-xs text-purple-300 font-bold">Líder: Demetrius</span>
+      </div>
+      <h2 id="endingTitle" class="font-gothic font-black text-2xl sm:text-3xl text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-rose-200 to-purple-300 mb-3">
+        El Trono del Silencio Eterno
+      </h2>
+      <p id="endingReq" class="text-xs text-rose-300/90 bg-black/50 px-3 py-2 rounded-lg border border-red-900/50 mb-4">
+        Requisito cumplido: Victoria directa contra Malakor Prime.
+      </p>
+      <div id="endingStory" class="text-sm text-gray-200 leading-relaxed space-y-3 bg-black/40 p-4 rounded-xl border border-purple-900/40 max-h-60 overflow-y-auto"></div>
+      <div class="mt-6 flex flex-wrap justify-end gap-3">
+        <button id="btnEndingToGrimoire" class="px-4 py-2.5 rounded-xl bg-purple-900 hover:bg-purple-800 text-xs font-bold text-purple-100">
+          📖 Ver Grimorio
+        </button>
+        <button id="btnCloseEnding" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-700 to-purple-800 hover:from-red-600 hover:to-purple-700 font-arcade text-xs text-white">
+          VOLVER AL MENÚ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONTROLES Y REASIGNACIÓN -->
+  <div id="controlsModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="gothic-panel max-w-2xl w-full rounded-2xl p-6 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-purple-900/60 pb-3 mb-4">
+        <h3 class="font-gothic font-black text-xl text-rose-300">🎮 CONFIGURACIÓN DE CONTROLES (P1 / P2 / GAMEPAD)</h3>
+        <button id="btnCloseControls" class="text-gray-400 hover:text-white text-lg font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="bg-black/50 p-3 rounded-xl border border-red-900/50">
+          <div class="font-arcade text-[10px] text-red-400 mb-2">JUGADOR 1 (HAZ CLIC PARA REASIGNAR)</div>
+          <div id="p1KeybindList" class="space-y-1.5"></div>
+        </div>
+        <div class="bg-black/50 p-3 rounded-xl border border-sky-900/50">
+          <div class="font-arcade text-[10px] text-sky-400 mb-2">JUGADOR 2 LOCAL (TECLADO)</div>
+          <div id="p2KeybindList" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <div class="mt-4 bg-black/50 p-3 rounded-xl border border-amber-800/50 text-xs text-gray-300 space-y-1">
+        <div class="font-bold text-amber-300">Mecánicas Competitivas 3v3 & Finales Ocultos:</div>
+        <p>• <b>Antiaéreo Pesado (2H):</b> Agachado + Fuerte (<code>S + L</code>) castiga el <em>Super Dash</em> aéreo.</p>
+        <p>• <b>Final Gracioso contra Malakor:</b> Ejecuta <b>Burla (<code>T</code>)</b> cerca de él antes de derrotarlo, gana por <b>Time Over</b> con poca salud, o remátalo con <b>Golpe Débil Agachado (<code>S + J</code>)</b>.</p>
+        <p>• <b>Mandos USB / Bluetooth:</b> Conecta 1 o 2 mandos (Xbox / PlayStation / Arcade Stick) y pulsa cualquier botón para activarlos automáticamente.</p>
+      </div>
+
+      <div class="mt-4 flex justify-between">
+        <button id="btnResetKeys" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-gray-200">Restaurar Teclas</button>
+        <button id="btnCloseControls2" class="px-5 py-2 rounded-lg bg-red-800 hover:bg-red-700 text-xs font-bold text-white">Guardar y Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO SINTETIZADO ARCADE (WEB AUDIO API)
+    // =========================================================================
+    class ArcadeAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      tone(freq, type, duration, vol = 0.12, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      sfxSelect() { this.tone(520, 'square', 0.08, 0.08, 780); }
+      sfxHitLight() { this.tone(240, 'sawtooth', 0.09, 0.14, 90); }
+      sfxHitHeavy() { this.tone(150, 'square', 0.18, 0.2, 42); }
+      sfxBlock() { this.tone(360, 'triangle', 0.08, 0.12, 180); }
+      sfxDash() { this.tone(280, 'sine', 0.16, 0.11, 640); }
+      sfxVanish() { this.tone(880, 'square', 0.12, 0.12, 220); }
+      sfxSparking() { this.tone(300, 'sawtooth', 0.45, 0.18, 1200); }
+      sfxSuper() { this.tone(180, 'sawtooth', 0.55, 0.22, 920); }
+      sfxTaunt() { this.tone(440, 'triangle', 0.14, 0.1, 660); }
+      sfxKO() { this.tone(190, 'sawtooth', 0.75, 0.24, 32); }
+    }
+    const audio = new ArcadeAudio();
+
+    // =========================================================================
+    // 2. DATOS DE LOS 21 LUCHADORES, 4 ESCENARIOS Y 42 FINALES
+    // =========================================================================
+    const STAGES = [
+      { id: 'cathedral', name: 'Catedral Invertida', sky1: '#1a051d', sky2: '#450a1a', moon: '#dc2626', floor: '#181024', accent: '#ef4444' },
+      { id: 'forest', name: 'Bosque Plenilunio', sky1: '#06131f', sky2: '#0f2942', moon: '#bae6fd', floor: '#0b1d1c', accent: '#38bdf8' },
+      { id: 'tombs', name: 'Tumbas de Anubia', sky1: '#1f1205', sky2: '#45240a', moon: '#fbbf24', floor: '#291709', accent: '#f59e0b' },
+      { id: 'astral', name: 'Abismo Astral', sky1: '#090314', sky2: '#2e1065', moon: '#c084fc', floor: '#140829', accent: '#a855f7' },
+      { id: 'random', name: '🎲 Aleatorio', sky1: '#1a051d', sky2: '#450a1a', moon: '#dc2626', floor: '#181024', accent: '#ef4444' }
+    ];
+
+    const ROSTER = [
+      {
+        id: 'demetrius', name: 'Demetrius', title: 'El Tirano de Sangre', faction: 'Ambiciosos',
+        archetype: 'Zoner / Presión Pesada', role: 'Point / Mid', hp: 1050, speed: 5.4, speedLabel: 'Media', rangeLabel: 'Muy Alto',
+        colors: { skin: '#e2e8f0', hair: '#0f172a', outfit: '#7f1d1d', trim: '#fbbf24', energy: '#ef4444' },
+        weapon: 'sword', style: 'noble',
+        gimmick: 'Edictos de Sangre: Lanzas carmesíes que controlan el espacio y abren guardias.',
+        quote: 'Toda voluntad viviente se arrodillará ante la Corona Carmesí.',
+        assists: { A: 'Jabalina Imperial (Proyectil)', B: 'Mandato Tiránico (Antiaéreo)', C: 'Juicio de la Corona (Tracking)' },
+        super1: 'Ejecución Imperial', super3: 'El Trono del Tirano',
+        seriousEnding: { title: 'El Trono del Silencio Eterno', text: 'Con Malakor reducido a cenizas, Demetrius alza la Corona del Crepúsculo y decreta la obediencia absoluta de toda mente viviente. De regreso en su imperio, los ejércitos deponen las armas al unísono. Demetrius reina sobre una paz gélida y eterna donde ni siquiera el viento osa desafiar su voluntad.' },
+        funnyEnding: { title: 'Burocracia Galáctica', text: 'Demetrius exige gobernar todo aquello que posea leyes y comercio sin desobediencia. La Corona lo teletransporta a una oficina infinita del hiperespacio: es nombrado Ministro Supremo de Trámites Astrales con cuatro trillones de formularios de impuestos interdimensionales por sellar antes del almuerzo.' }
+      },
+      {
+        id: 'lunaria', name: 'Lunaria', title: 'La Furia del Plenilunio', faction: 'Malditos',
+        archetype: 'Rushdown / Mixup Aéreo', role: 'Point', hp: 960, speed: 7.4, speedLabel: 'Extrema', rangeLabel: 'Corto',
+        colors: { skin: '#cbd5e1', hair: '#f8fafc', outfit: '#334155', trim: '#38bdf8', energy: '#60a5fa' },
+        weapon: 'claws', style: 'wolf',
+        gimmick: 'Frenesí Lunar: Movilidad aérea vertiginosa y zarpazos de plasma lunar.',
+        quote: '¡Esta luna maldita ya no volverá a encadenar mi alma!',
+        assists: { A: 'Salto Voraz (Proyectil)', B: 'Aullido Astral (Antiaéreo)', C: 'Desgarro Espectral (Tracking)' },
+        super1: 'Eclipse Feral', super3: 'Devoradora de Plenilunio',
+        seriousEnding: { title: 'El Canto de la Bestia Solar', text: 'Lunaria pide extinguir la maldición licántropa que devoraba su humanidad. La Corona disuelve la sombra lunar y transforma a la bestia en un espíritu lobuno blanco que camina a su lado en paz bajo un nuevo amanecer.' },
+        funnyEnding: { title: 'El Peluche del Eclipse', text: 'Extenuada, Lunaria murmura que desea ser un cachorro inofensivo al que nadie tema. Se despierta en una mansión victoriana convertida en un diminuto pomerania blanco con un lazo rosa gigante, obligado a asistir a fiestas de té.' }
+      },
+      {
+        id: 'ignis', name: 'Ignis', title: 'El Huésped del Infierno', faction: 'Malditos',
+        archetype: 'All-Rounder / Presión Continua', role: 'Mid / Anchor', hp: 1000, speed: 6.3, speedLabel: 'Alta', rangeLabel: 'Medio',
+        colors: { skin: '#ea580c', hair: '#facc15', outfit: '#450a0a', trim: '#fb923c', energy: '#f97316' },
+        weapon: 'flame', style: 'demon',
+        gimmick: 'Llama de Condena: Proyectiles ígneos y erupciones abisales constantes.',
+        quote: 'Arderé hasta reducir en cenizas al mismísimo Abismo.',
+        assists: { A: 'Orbe Ígneo (Proyectil)', B: 'Columna Abisal (Antiaéreo)', C: 'Explosión del Pacto (Tracking)' },
+        super1: 'Calcinación Eterna', super3: 'Pira del Sacrificio',
+        seriousEnding: { title: 'La Ceniza del Guerrero Frío', text: 'Ignis exige que se extinga el fuego infernal que calcina sus huesos. La reliquia absorbe las llamas malditas; por primera vez en décadas siente la brisa helada y descansa en paz.' },
+        funnyEnding: { title: 'La Parrillada Definitiva', text: 'Ignis pide que su fuego maldito le dé de comer en lugar de devorarlo. Abre "El Mesón de las Brasas del Infierno", asando costillas de wyvern a velocidad supersónica con filas de tres kilómetros.' }
+      },
+      {
+        id: 'goliath', name: 'Goliath', title: 'El Coloso Rúnico', faction: 'Guardianes',
+        archetype: 'Grappler Pesado / Súper-Armadura', role: 'Mid / Anchor', hp: 1180, speed: 4.4, speedLabel: 'Baja', rangeLabel: 'Alto',
+        colors: { skin: '#64748b', hair: '#334155', outfit: '#1e293b', trim: '#38bdf8', energy: '#22d3ee' },
+        weapon: 'fists', style: 'golem',
+        gimmick: 'Hiper-Armadura Rúnica: Absorbe golpes ligeros durante sus ataques pesados.',
+        quote: 'Piedra y runas buscan el latido de un corazón vivo.',
+        assists: { A: 'Falla Geológica (Proyectil)', B: 'Puño Blindado (Antiaéreo)', C: 'Trituración Rúnica (Tracking)' },
+        super1: 'Martillo de los Dioses', super3: 'Furia Cataclísmica',
+        seriousEnding: { title: 'El Despertar del Alma de Barro', text: 'Goliath pide conocer la fragilidad de un alma humana. La roca rúnica transmuta en carne viva y el coloso derrama lágrimas reales al sentir el viento por primera vez.' },
+        funnyEnding: { title: 'Batería Infinita', text: 'Goliath solicita no quedarse nunca sin energía. Termina en el escaparate de una tienda electrónica con decenas de puertos USB brotando de sus hombros para cargar celulares gratis.' }
+      },
+      {
+        id: 'morgana', name: 'Morgana', title: 'La Hechicera del Caos', faction: 'Ambiciosos',
+        archetype: 'Zoner Puro / Glifos Arcanos', role: 'Point / Mid', hp: 920, speed: 5.8, speedLabel: 'Flotante', rangeLabel: 'Máximo',
+        colors: { skin: '#f3e8ff', hair: '#a855f7', outfit: '#3b0764', trim: '#e879f9', energy: '#c084fc' },
+        weapon: 'staff', style: 'witch',
+        gimmick: 'Glifos Arcanos: Orbes místicos de largo alcance y control total de pantalla.',
+        quote: 'La magia primordial me pertenece por derecho propio.',
+        assists: { A: 'Dardo del Vacío (Proyectil)', B: 'Prisma de Repulsión (Antiaéreo)', C: 'Desgarro de Éter (Tracking)' },
+        super1: 'Tormenta de Supernova', super3: 'Catástrofe de las Sombras',
+        seriousEnding: { title: 'La Tejedora del Cosmos Arcano', text: 'Morgana absorbe la matriz de la magia primordial y se convierte en la Suma Arquitecta de la Realidad desde un sanctum estelar.' },
+        funnyEnding: { title: 'El Conejo del Sombrero', text: 'Morgana desea ser reconocida como la mejor maga de la creación. Aparece en una fiesta infantil con chistera de fieltro obligada a sacar conejos de peluche.' }
+      },
+      {
+        id: 'kage', name: 'Kage', title: 'La Sombra Vengadora', faction: 'Guardianes',
+        archetype: 'Ninja / Teleport y Resets', role: 'Point / Anchor', hp: 950, speed: 7.5, speedLabel: 'Extrema', rangeLabel: 'Medio',
+        colors: { skin: '#94a3b8', hair: '#09090b', outfit: '#18181b', trim: '#dc2626', energy: '#f43f5e' },
+        weapon: 'katana', style: 'ninja',
+        gimmick: 'Clon Espectral: Velocidad sombría y ráfagas de kunais oscuros.',
+        quote: 'Las sombras de mi clan claman justicia silenciosa.',
+        assists: { A: 'Shuriken de Tinieblas (Proyectil)', B: 'Corte Ascendente (Antiaéreo)', C: 'Emboscada Fantasma (Tracking)' },
+        super1: 'Mil Hojas Negras', super3: 'Danza del Ocaso Sangriento',
+        seriousEnding: { title: 'El Reposo de los Mil Clanes', text: 'Kage desea el descanso eterno para las almas caídas de su orden. Los espíritus de su clan sonríen en paz antes de ascender.' },
+        funnyEnding: { title: 'El Shinobi Invisible... de Verdad', text: 'Kage exige el sigilo perfecto. Se vuelve tan imperceptible que nadie lo ve, la gente lo atraviesa y los perros orinan sus sandalias.' }
+      },
+      {
+        id: 'anubia', name: 'Anubia', title: 'La Faraona Nigromante', faction: 'Ambiciosos',
+        archetype: 'Puppet / Control de Arena', role: 'Point / Mid', hp: 960, speed: 5.6, speedLabel: 'Media', rangeLabel: 'Alto',
+        colors: { skin: '#d97706', hair: '#1e3a8a', outfit: '#fef3c7', trim: '#eab308', energy: '#facc15' },
+        weapon: 'staff', style: 'mummy',
+        gimmick: 'Guardia de la Pirámide: Tormentas de arena dorada y maldiciones faraónicas.',
+        quote: 'Las arenas sepultaron mi imperio; la Corona lo alzará.',
+        assists: { A: 'Remolino de Dunas (Proyectil)', B: 'Pilar del Faraón (Antiaéreo)', C: 'Maldición Faraónica (Tracking)' },
+        super1: 'El Juicio de Osiris', super3: 'El Sarcófago Eterno',
+        seriousEnding: { title: 'El Renacer de la Arena de Oro', text: 'Anubia despierta su imperio sepultado bajo las dunas, alzando pirámides de lapislázuli y reinando como faraona inmortal.' },
+        funnyEnding: { title: 'La Reina del Arenero', text: 'Anubia pide que la arena sea su trono eterno y todos la adoren. Termina transformada en una gata esfinge con corona de hojalata en una guardería felina.' }
+      },
+      {
+        id: 'celeste', name: 'Celeste', title: 'La Valquiria del Destierro', faction: 'Guardianes',
+        archetype: 'Antiaéreo / Vuelo Sagrado', role: 'Mid / Anchor', hp: 1020, speed: 6.5, speedLabel: 'Alta', rangeLabel: 'Muy Alto',
+        colors: { skin: '#f8fafc', hair: '#1e293b', outfit: '#cbd5e1', trim: '#38bdf8', energy: '#e0f2fe' },
+        weapon: 'spear', style: 'angel',
+        gimmick: 'Alas de Purificación: Lanzas de luz celestial y superioridad aérea.',
+        quote: 'Purificaré el Abismo aunque me cueste las alas.',
+        assists: { A: 'Juicio Sagrado (Proyectil)', B: 'Escudo del Serafín (Antiaéreo)', C: 'Descenso Celestial (Tracking)' },
+        super1: 'Lanza del Firmamento', super3: 'Veredicto de la Luz Divina',
+        seriousEnding: { title: 'La Redención del Firmamento', text: 'Celeste sella la grieta del Abismo y sus alas de ceniza mutan en seis alas de diamante, siendo restituida como Comandante Celestial.' },
+        funnyEnding: { title: 'El Trabajo del Ángel Custodio', text: 'Celeste pide proteger a alguien que la necesite las 24 horas. Es asignada como ángel guardián de Kevin, un universitario que fuma junto a tanques de gas.' }
+      },
+      {
+        id: 'kraken', name: 'Kraken', title: 'El Horror de las Fosas', faction: 'Malditos',
+        archetype: 'Command Grabber de Rango', role: 'Anchor', hp: 1120, speed: 4.8, speedLabel: 'Media-Baja', rangeLabel: 'Enorme',
+        colors: { skin: '#0d9488', hair: '#115e59', outfit: '#134e4a', trim: '#2dd4bf', energy: '#14b8a6' },
+        weapon: 'tentacles', style: 'fishman',
+        gimmick: 'Presa de las Profundidades: Alcance descomunal de tentáculos abisales.',
+        quote: 'El mar profundo reclama lo que la oscuridad robó.',
+        assists: { A: 'Azote de Tentáculo (Proyectil)', B: 'Marea Abisal (Antiaéreo)', C: 'Arpón de las Fosas (Tracking)' },
+        super1: 'Tsunami Voraz', super3: 'Devorador de Naufragios',
+        seriousEnding: { title: 'El Eco de las Mareas Calmas', text: 'Kraken recupera su rostro humano y despierta en una caleta pacífica junto a su viejo barco pesquero bajo el sol de la mañana.' },
+        funnyEnding: { title: 'Pescadería de Lujo', text: 'Kraken desea que los cocineros del mundo tiemblen ante sus mariscos. Se convierte en el pulpo maestro sushiman estrella de Tokio.' }
+      },
+      {
+        id: 'sakura', name: 'Sakura', title: 'La Espadachina Espiritual', faction: 'Guardianes',
+        archetype: 'Footsies Clásico / Rekka', role: 'Point / Mid', hp: 980, speed: 6.8, speedLabel: 'Muy Alta', rangeLabel: 'Medio',
+        colors: { skin: '#ffe4e6', hair: '#1f2937', outfit: '#be123c', trim: '#f472b6', energy: '#f43f5e' },
+        weapon: 'katana', style: 'miko',
+        gimmick: 'Danza de los Pétalos: Tajos espirituales encadenados de alta velocidad.',
+        quote: 'Por el santuario sagrado, sellaré esta noche eterna.',
+        assists: { A: 'Corte Espiritual (Proyectil)', B: 'Viento del Santuario (Antiaéreo)', C: 'Danza de la Espada (Tracking)' },
+        super1: 'Floración Mortal', super3: 'Réquiem del Cerezo Milenario',
+        seriousEnding: { title: 'La Floración del Cerezo Sagrado', text: 'Sakura purga la impureza del Abismo; el Árbol Milenario vuelve a florecer cubriendo el imperio con pétalos rosados de paz.' },
+        funnyEnding: { title: 'El Santuario Idol', text: 'Preocupada por las deudas del templo, Sakura pide millones de visitantes donando dinero. El santuario se vuelve un escenario idol J-Pop.' }
+      },
+      {
+        id: 'vespera', name: 'Vespera', title: 'La Reina Arácnida', faction: 'Ambiciosos',
+        archetype: 'Zoner / Setplay y Veneno', role: 'Mid / Anchor', hp: 930, speed: 6.1, speedLabel: 'Alta', rangeLabel: 'Muy Alto',
+        colors: { skin: '#e9d5ff', hair: '#1e1b4b', outfit: '#311042', trim: '#a855f7', energy: '#9333ea' },
+        weapon: 'webs', style: 'spider',
+        gimmick: 'Seda Corrosiva: Redes venenosas que inmovilizan al oponente.',
+        quote: 'Toda presa cae tarde o temprano en mi telaraña cósmica.',
+        assists: { A: 'Seda Aturdidora (Proyectil)', B: 'Nido Tóxico (Antiaéreo)', C: 'Descenso Aracnoide (Tracking)' },
+        super1: 'Festín de Cripta', super3: 'Telaraña del Sepulcro Eterno',
+        seriousEnding: { title: 'La Cuna de Seda Cósmica', text: 'Vespera teje una red celestial entre las constelaciones, convirtiendo el firmamento en un santuario eterno para su progenie.' },
+        funnyEnding: { title: 'Suéteres para Todos', text: 'Vespera desea que todos admiren su costura. Termina en una villa alpina tejiendo suéteres navideños indestructibles con ocho agujas.' }
+      },
+      {
+        id: 'bram', name: 'Bram', title: 'El Cazador Maldito', faction: 'Guardianes',
+        archetype: 'Midrange / Ballesta y Látigo', role: 'Point / Mid', hp: 1010, speed: 6.0, speedLabel: 'Media-Alta', rangeLabel: 'Alto',
+        colors: { skin: '#fed7aa', hair: '#451a03', outfit: '#78350f', trim: '#d97706', energy: '#fbbf24' },
+        weapon: 'crossbow', style: 'hunter',
+        gimmick: 'Cartuchos de Plata: Virotes penetrantes y latigazos purificadores.',
+        quote: 'Ni vampiros ni dioses oscuros escaparán a mi ballesta.',
+        assists: { A: 'Disparo de Plata (Proyectil)', B: 'Látigo Purificador (Antiaéreo)', C: 'Sentencia Inquisitorial (Tracking)' },
+        super1: 'Fuego de Exorcismo', super3: 'El Gran Juicio del Cazador',
+        seriousEnding: { title: 'El Ocaso de las Bestias', text: 'Bram clava su estaca de plata sobre la Corona y disuelve todas las maldiciones nocturnas, poniendo fin a siglos de cacería.' },
+        funnyEnding: { title: 'Exterminador Doméstico', text: 'Bram pide que le paguen por limpiar plagas. Termina con traje amarillo fumigando cucarachas y palomas en sótanos departamentales.' }
+      },
+      {
+        id: 'mirella', name: 'Mirella', title: 'La Banshee del Lamento', faction: 'Malditos',
+        archetype: 'Rushdown / Proyectiles Sónicos', role: 'Point', hp: 910, speed: 7.1, speedLabel: 'Extrema', rangeLabel: 'Medio',
+        colors: { skin: '#cffafe', hair: '#ecfeff', outfit: '#164e63', trim: '#22d3ee', energy: '#67e8f9' },
+        weapon: 'sonic', style: 'banshee',
+        gimmick: 'Frecuencia Espectral: Ondas sónicas que desintegran proyectiles rivales.',
+        quote: 'Escucha el eco de mi último alarido...',
+        assists: { A: 'Eco del Lamento (Proyectil)', B: 'Ascenso Espectral (Antiaéreo)', C: 'Desgarrar Almas (Tracking)' },
+        super1: 'Réquiem de los Caídos', super3: 'El Alarido de la Desesperación',
+        seriousEnding: { title: 'El Silencio de los Lagos Fríos', text: 'Mirella pide el reposo del canto mudo. Su lamento se transforma en una melodía serena mientras asciende en paz.' },
+        funnyEnding: { title: 'Vocalista de Metal Extremo', text: 'Mirella exige que todos escuchen la potencia de su garganta. Se vuelve la vocalista estrella del mayor festival de heavy metal del mundo.' }
+      },
+      {
+        id: 'grimm', name: 'Grimm', title: 'El Espantapájaros Segador', faction: 'Malditos',
+        archetype: 'Hit-and-Run / Guadaña y Cuervos', role: 'Point / Mid', hp: 940, speed: 6.2, speedLabel: 'Impredecible', rangeLabel: 'Enorme',
+        colors: { skin: '#d97706', hair: '#92400e', outfit: '#3f6212', trim: '#a3e635', energy: '#84cc16' },
+        weapon: 'scythe', style: 'scarecrow',
+        gimmick: 'Ojo del Cuervo: Barridos colosales de guadaña y enjambres de cuervos.',
+        quote: 'La cosecha de almas perdidas comienza esta noche.',
+        assists: { A: 'Corte de Segador (Proyectil)', B: 'Muralla de Cuervos (Antiaéreo)', C: 'Emboscada Cosecha (Tracking)' },
+        super1: 'Tormenta de Plumas Negras', super3: 'La Cosecha de Almas Malditas',
+        seriousEnding: { title: 'La Siega del Viento Otoñal', text: 'Grimm corta los hilos mágicos que ataban su alma a la paja; el espíritu del antiguo granjero descansa viendo dorarse sus campos.' },
+        funnyEnding: { title: 'Decoración de Halloween', text: 'Grimm desea que la gente adore su aspecto aterrador. Queda plantado en un jardín residencial donde niños le cuelgan bolsas de dulces.' }
+      },
+      {
+        id: 'carmilla', name: 'Carmilla & Nosferatu', title: 'Los Gemelos de Sangre', faction: 'Ambiciosos',
+        archetype: 'Dual Puppet / Presión Sincronizada', role: 'Point', hp: 970, speed: 6.9, speedLabel: 'Muy Alta', rangeLabel: 'Medio',
+        colors: { skin: '#f1f5f9', hair: '#e2e8f0', outfit: '#4c0519', trim: '#fb7185', energy: '#e11d48' },
+        weapon: 'rapier', style: 'twins',
+        gimmick: 'Sincronía de la Dinastía: Ataques coordinados de estoque y murciélagos.',
+        quote: 'Nuestra dinastía beberá el crepúsculo entero.',
+        assists: { A: 'Zarpazo Gemelo (Proyectil)', B: 'Jaula de Murciélagos (Antiaéreo)', C: 'Asalto Nocturno (Tracking)' },
+        super1: 'Banquete Escarlata', super3: 'Abrazo de la Reina de Sangre',
+        seriousEnding: { title: 'La Noche Inmortal de Carmesí', text: 'Los hermanos instauran un manto de noche eterna sobre el mundo, reinando desde tronos de plata sin temer jamás al alba.' },
+        funnyEnding: { title: 'Banco de Sangre Comunal', text: 'Carmilla exige monopolizar toda la sangre del reino. Terminan administrando una clínica de donación repartiendo jugos y galletas.' }
+      },
+      {
+        id: 'ouroboros', name: 'Ouroboros', title: 'El Alquimista Homúnculo', faction: 'Ambiciosos',
+        archetype: 'Stance / Mutación Biológica', role: 'Mid / Anchor', hp: 1030, speed: 5.7, speedLabel: 'Media', rangeLabel: 'Adaptable',
+        colors: { skin: '#fca5a5', hair: '#b45309', outfit: '#422006', trim: '#4ade80', energy: '#22c55e' },
+        weapon: 'flasks', style: 'alchemist',
+        gimmick: 'Transmutación Adaptativa: Frascos corrosivos y extremidades mutantes.',
+        quote: 'La carne mortal es solo materia prima imperfecta.',
+        assists: { A: 'Granada de Vitriolo (Proyectil)', B: 'Zarcillo Mutante (Antiaéreo)', C: 'Detonación Alquímica (Tracking)' },
+        super1: 'Diluvio Ácido', super3: 'La Gran Obra Primordial',
+        seriousEnding: { title: 'La Piedra Filosofal Viva', text: 'Ouroboros transmuta su cuerpo en oro orgánico incorruptible y erradica todas las plagas biológicas del mundo.' },
+        funnyEnding: { title: 'Vendedor de Tónicos', text: 'Ouroboros desea que sus brebajes se vendan en cada rincón. Aparece en un infomercial nocturno vendiendo tónicos quitamanchas a $9.99.' }
+      },
+      {
+        id: 'wulfric', name: 'Wulfric', title: 'El Caballero Sin Cabeza', faction: 'Malditos',
+        archetype: 'Heavy Rushdown / Búmeran Cráneo', role: 'Point / Mid', hp: 1100, speed: 5.9, speedLabel: 'Media', rangeLabel: 'Alto',
+        colors: { skin: '#f97316', hair: '#facc15', outfit: '#374151', trim: '#ef4444', energy: '#f59e0b' },
+        weapon: 'greatsword', style: 'headless',
+        gimmick: 'Furia Descabezada: Lanza su cráneo en llamas como proyectil y embiste con mandoble.',
+        quote: '¡Mi hoja hallará la corona que perdí en el cadalso!',
+        assists: { A: 'Cráneo Ígneo (Proyectil)', B: 'Carga Acorazada (Antiaéreo)', C: 'Juicio de Guillotina (Tracking)' },
+        super1: 'Carga de la Hueste Espectral', super3: 'Sentencia de la Cuchilla Negra',
+        seriousEnding: { title: 'El Descanso del Paladín', text: 'Wulfric recupera su cuerpo íntegro en armadura de plata y reposa finalmente en el sepulcro de sus ancestros.' },
+        funnyEnding: { title: 'Bolera Medieval', text: 'Wulfric pide que su tiro de cabeza sea el más perfecto de la historia. Hace un STRIKE impecable con su cráneo en llamas en una pista de bolos.' }
+      },
+      {
+        id: 'nyx', name: 'Nyx', title: 'La Muñeca Poseída', faction: 'Malditos',
+        archetype: 'Glass Cannon / Hitbox Evasiva', role: 'Point', hp: 890, speed: 7.3, speedLabel: 'Extrema', rangeLabel: 'Corto',
+        colors: { skin: '#f8fafc', hair: '#1e1b4b', outfit: '#312e81', trim: '#f472b6', energy: '#ec4899' },
+        weapon: 'scissors', style: 'doll',
+        gimmick: 'Fragilidad Maligna: Silueta diminuta evasiva y tijeras espectrales.',
+        quote: '¿Quieres jugar conmigo en la vitrina oscura?',
+        assists: { A: 'Muñeca Bomba (Proyectil)', B: 'Tijeras del Destino (Antiaéreo)', C: 'Posesión Maldita (Tracking)' },
+        super1: 'Danza de Cuerdas Rotas', super3: 'La Casa de Muñecas Maldita',
+        seriousEnding: { title: 'El Despertar de la Niña Viva', text: 'La porcelana se quiebra para revelar a una niña viva y saludable que corre descalza sintiendo el calor del sol por primera vez.' },
+        funnyEnding: { title: 'La Colección de la Niña Rica', text: 'Nyx pide la habitación de juegos más lujosa. Termina en una casa de muñecas de oro macizo obligada a tomar té imaginario con osos de peluche.' }
+      },
+      {
+        id: 'amon', name: 'Amon', title: 'El Gárgola de Obsidiana', faction: 'Guardianes',
+        archetype: 'Tank Grappler / Petrificación', role: 'Anchor', hp: 1180, speed: 4.5, speedLabel: 'Baja', rangeLabel: 'Medio',
+        colors: { skin: '#334155', hair: '#0f172a', outfit: '#1e293b', trim: '#94a3b8', energy: '#64748b' },
+        weapon: 'claws', style: 'gargoyle',
+        gimmick: 'Armadura Litúrgica: Piel de obsidiana resistente y caídas sísmicas.',
+        quote: 'Mientras quede piedra en pie, vigilaré la frontera.',
+        assists: { A: 'Choque de Alas (Proyectil)', B: 'Columna Pétrea (Antiaéreo)', C: 'Descenso de Catedral (Tracking)' },
+        super1: 'Viento del Campanario', super3: 'Castigo del Alero Sagrado',
+        seriousEnding: { title: 'El Guardián Eterno de la Aguja', text: 'Las catedrales sagradas se reconstruyen en mármol blanco y Amon vigila desde la aguja más alta como escudo eterno.' },
+        funnyEnding: { title: 'Atracción de Selfie', text: 'Amon pide que millones admiren su porte de piedra. Queda petrificado en una plaza turística donde le ponen gafas de sol para selfies.' }
+      },
+      {
+        id: 'yuki', name: 'Yuki', title: 'La Dama de las Nieves', faction: 'Guardianes',
+        archetype: 'Zoner Puro / Escarcha Profunda', role: 'Mid / Anchor', hp: 930, speed: 5.9, speedLabel: 'Flotante', rangeLabel: 'Máximo',
+        colors: { skin: '#f0f9ff', hair: '#e0f2fe', outfit: '#bae6fd', trim: '#0284c7', energy: '#38bdf8' },
+        weapon: 'ice', style: 'yukionna',
+        gimmick: 'Escarcha Profunda: Haces gélidos y ventiscas que ralentizan al enemigo.',
+        quote: 'Bajo el invierno eterno, toda ambición se congela.',
+        assists: { A: 'Proyectil Boreal (Proyectil)', B: 'Pilar de Escarcha (Antiaéreo)', C: 'Tempestad Blanca (Tracking)' },
+        super1: 'Ventisca del Círculo Polar', super3: 'Entierro de la Doncella Blanca',
+        seriousEnding: { title: 'La Paz del Invierno Perpetuo', text: 'Yuki sella las grietas del Abismo en esculturas de cristal puro y vela sobre las montañas nevadas en serenidad.' },
+        funnyEnding: { title: 'Fábrica de Helados Artesanales', text: 'Yuki pide que todos sonrían al probar su hielo. Atiende un carrito de raspados en una playa llena en pleno verano.' }
+      },
+      {
+        id: 'malakor', name: 'Malakor', title: 'Arquitecto del Eclipse (Línea Alterna)', faction: 'Jefe',
+        archetype: 'Boss Balanceado / Control Dimensional', role: 'Mid / Anchor', hp: 1080, speed: 6.2, speedLabel: 'Media-Alta', rangeLabel: 'Muy Alto',
+        unlockable: true,
+        colors: { skin: '#1e1b4b', hair: '#09090b', outfit: '#18181b', trim: '#9333ea', energy: '#a855f7' },
+        weapon: 'chains', style: 'boss',
+        gimmick: 'Grieta del Destierro: Cadenas dimensionales y singularidades cósmicas.',
+        quote: 'Vengo de una línea derrotada para reclamar mi propia Corona.',
+        assists: { A: 'Haz Dimensional (Proyectil)', B: 'Cadenas Punitivas (Antiaéreo)', C: 'Colapso del Vacío (Tracking)' },
+        super1: 'Rayo del Arquitecto', super3: 'El Fin de la Realidad',
+        seriousEnding: { title: 'El Dios Único de Todas las Líneas', text: 'Malakor Alterno arranca la Corona de su contraparte Prime y absorbe todas sus versiones del multiverso, reinando como Arquitecto Supremo.' },
+        funnyEnding: { title: 'Paradoja en la Oficina de Quejas', text: 'Malakor exige ser el único jefe de todo el personal del torneo. Queda atrapado atendiendo una fila infinita de clones suyos pidiendo reembolso.' }
+      }
+    ];
+
+    const STORY_CHAPTERS = [
+      {
+        chapter: 1, title: 'El Llamado de la Luna de Sangre', stageId: 'forest',
+        narrative: 'El Eclipse Carmesí fractura el cielo nocturno. En los lindes del Bosque del Plenilunio, los primeros aspirantes chocan sus poderes para abrirse paso hacia el Abismo.',
+        enemies: ['lunaria', 'grimm', 'bram']
+      },
+      {
+        chapter: 2, title: 'Ecos de la Cripta Antigua', stageId: 'tombs',
+        narrative: 'Tras cruzar el umbral dimensional, las arenas doradas se alzan en tormenta. Antiguos soberanos y criaturas malditas reclaman el derecho al deseo único.',
+        enemies: ['anubia', 'vespera', 'wulfric']
+      },
+      {
+        chapter: 3, title: 'La Corte de la Noche Eterna', stageId: 'cathedral',
+        narrative: 'En los salones inferiores de la Catedral Invertida, la aristocracia oscura y los alquimistas del caos intentan absorber la energía espiritual de tu escuadrón.',
+        enemies: ['carmilla', 'ouroboros', 'mirella']
+      },
+      {
+        chapter: 4, title: 'Los Guardianes del Sello (Sub-Jefes)', stageId: 'cathedral',
+        narrative: 'A las puertas del altar supremo, los guardianes más poderosos y el tirano imperial libran una batalla total antes del despertar del Arquitecto.',
+        enemies: ['celeste', 'goliath', 'demetrius']
+      },
+      {
+        chapter: 5, title: 'El Arquitecto del Eclipse', stageId: 'cathedral',
+        narrative: 'En la cima de la catedral suspendida sobre la luna de sangre, Malakor Prime revela que el torneo fue una trampa para romper sus cadenas cósmicas.',
+        enemies: ['malakor']
+      }
+    ];
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL, CONTROLES, GAMEPAD Y RED P2P
+    // =========================================================================
+    const DEFAULT_P1_KEYS = {
+      left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS',
+      light: 'KeyJ', medium: 'KeyK', heavy: 'KeyL',
+      superdash: 'KeyI', vanish: 'KeyO', super: 'KeyH',
+      assist1: 'Digit1', assist2: 'Digit2', tag1: 'KeyQ', tag2: 'KeyE',
+      sparking: 'Space', taunt: 'KeyT'
+    };
+    const DEFAULT_P2_KEYS = {
+      left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
+      light: 'Numpad1', medium: 'Numpad2', heavy: 'Numpad3',
+      superdash: 'Numpad4', vanish: 'Numpad5', super: 'Numpad6',
+      assist1: 'Numpad7', assist2: 'Numpad8', tag1: 'Numpad9', tag2: 'Numpad0',
+      sparking: 'Enter', taunt: 'Backspace'
+    };
+
+    let p1Keys = JSON.parse(localStorage.getItem('eclipse_p1_keys') || 'null') || { ...DEFAULT_P1_KEYS };
+    let p2Keys = JSON.parse(localStorage.getItem('eclipse_p2_keys') || 'null') || { ...DEFAULT_P2_KEYS };
+    let rebindingTarget = null;
+
+    let appMode = 'story'; // 'story' | 'arcade' | 'local2p' | 'online' | 'training'
+    let malakorUnlocked = localStorage.getItem('eclipse_malakor_unlocked') === 'true';
+    let unlockedEndings = JSON.parse(localStorage.getItem('eclipse_endings') || '{}');
+
+    let selectedTeam = ['demetrius', 'lunaria', 'ignis'];
+    let selectedAssists = ['A', 'B', 'C'];
+    let selectedP2Team = ['sakura', 'goliath', 'morgana'];
+    let selectedP2Assists = ['A', 'B', 'C'];
+    let editingPlayer = 1;
+    let activeFactionFilter = 'ALL';
+    let selectedStageId = 'cathedral';
+    let previewCharId = 'demetrius';
+    let showcaseIndex = 0;
+
+    let storyState = { active: false, chapterIdx: 0 };
+
+    // Red P2P / Sala
+    let roomState = { code: 'ECLIPSE1', role: null, connected: false, simPeer: false };
+    let netChannel = null;
+    let p2pPeer = null;
+    let p2pConn = null;
+    let pingTimer = null;
+
+    function getChar(id) {
+      return ROSTER.find(c => c.id === id) || ROSTER[0];
+    }
+
+    function saveEndings() {
+      localStorage.setItem('eclipse_endings', JSON.stringify(unlockedEndings));
+      updateEndingCounter();
+    }
+
+    function updateEndingCounter() {
+      let count = 0;
+      ROSTER.forEach(c => {
+        if (unlockedEndings[c.id]?.serious) count++;
+        if (unlockedEndings[c.id]?.funny) count++;
+      });
+      document.getElementById('unlockedEndingsCount').textContent = count;
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADOR DE SPRITES PIXEL-ART PROCEDURALES (21 PERSONAJES)
+    // =========================================================================
+    function drawCharacterSprite(ctx, charData, x, y, facing = 1, pose = 'idle', frame = 0, scale = 2.2) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing * scale, scale);
+
+      const c = charData.colors;
+      const bob = pose === 'idle' ? Math.sin(frame * 0.14) * 1.6 : (pose === 'walk' ? Math.abs(Math.sin(frame * 0.25)) * -2 : 0);
+      const isAttack = pose === 'attack' || pose === 'super';
+      const isHit = pose === 'hit';
+
+      // Sombra en el suelo
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Aura de jefe o energía
+      if (charData.id === 'malakor' || pose === 'super') {
+        ctx.fillStyle = charData.id === 'malakor' ? 'rgba(168, 85, 247, 0.28)' : 'rgba(239, 68, 68, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, -24 + bob, 22 + Math.sin(frame * 0.3) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Brazos espectrales extra para Malakor o Vespera
+      if (charData.id === 'malakor' || charData.id === 'vespera') {
+        ctx.strokeStyle = c.energy;
+        ctx.lineWidth = 2.5;
+        for (let s of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(s * 6, -28 + bob);
+          ctx.quadraticCurveTo(s * 20, -38 + Math.sin(frame * 0.2) * 4, s * 16, -20);
+          ctx.stroke();
+        }
+      }
+
+      // Alas (Celeste, Amon, Carmilla)
+      if (['angel', 'gargoyle', 'twins'].includes(charData.style)) {
+        ctx.fillStyle = charData.style === 'angel' ? '#e2e8f0' : '#334155';
+        ctx.beginPath();
+        ctx.moveTo(-4, -30 + bob);
+        ctx.lineTo(-22, -44 + Math.sin(frame * 0.18) * 4);
+        ctx.lineTo(-14, -18 + bob);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Piernas
+      const stride = pose === 'walk' ? Math.sin(frame * 0.28) * 4 : (isAttack ? 4 : 0);
+      ctx.fillStyle = c.outfit;
+      ctx.fillRect(-7 - stride * 0.5, -15, 5, 15);
+      ctx.fillRect(2 + stride * 0.5, -15, 5, 15);
+
+      // Torso
+      ctx.fillStyle = isHit ? '#ffffff' : c.outfit;
+      const bodyW = charData.style === 'golem' || charData.style === 'gargoyle' ? 18 : (charData.style === 'doll' ? 11 : 14);
+      ctx.fillRect(-bodyW / 2, -33 + bob, bodyW, 19);
+
+      // Detalle / Núcleo en pecho
+      ctx.fillStyle = c.trim;
+      if (charData.id === 'malakor' || charData.style === 'golem') {
+        ctx.beginPath();
+        ctx.arc(0, -24 + bob, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-2, -31 + bob, 4, 14);
+      }
+
+      // Cabeza (excepto Wulfric que la lleva en la mano)
+      if (charData.style !== 'headless') {
+        ctx.fillStyle = isHit ? '#ffffff' : c.skin;
+        ctx.fillRect(-6, -45 + bob, 12, 11);
+
+        // Cabello / Casco / Capucha
+        ctx.fillStyle = c.hair;
+        if (charData.style === 'witch') {
+          ctx.beginPath();
+          ctx.moveTo(-10, -44 + bob);
+          ctx.lineTo(10, -44 + bob);
+          ctx.lineTo(0, -58 + bob);
+          ctx.closePath();
+          ctx.fill();
+        } else if (charData.style === 'demon' || charData.id === 'malakor') {
+          ctx.fillRect(-7, -47 + bob, 14, 4);
+          ctx.fillRect(-8, -52 + bob, 2, 6);
+          ctx.fillRect(6, -52 + bob, 2, 6);
+        } else if (charData.style === 'wolf') {
+          ctx.fillRect(-7, -47 + bob, 14, 5);
+          ctx.fillRect(-6, -51 + bob, 3, 4);
+          ctx.fillRect(3, -51 + bob, 3, 4);
+        } else {
+          ctx.fillRect(-7, -47 + bob, 14, 5);
+        }
+
+        // Ojos brillantes
+        ctx.fillStyle = c.energy;
+        ctx.fillRect(1, -41 + bob, 3, 2);
+      } else {
+        // Cráneo en llamas en la mano de Wulfric
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-11, -24 + bob, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(-11, -28 + bob + Math.sin(frame * 0.4) * 1.5, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Brazo delantero y Arma
+      const reach = isAttack ? 11 : 3;
+      ctx.fillStyle = c.skin;
+      ctx.fillRect(4, -30 + bob, 6 + reach * 0.5, 4);
+
+      if (charData.weapon === 'sword' || charData.weapon === 'katana' || charData.weapon === 'greatsword' || charData.weapon === 'rapier') {
+        ctx.fillStyle = '#e2e8f0';
+        const bladeLen = charData.weapon === 'greatsword' ? 24 : 18;
+        if (isAttack) {
+          ctx.fillRect(10, -30 + bob, bladeLen, 3);
+        } else {
+          ctx.fillRect(8, -42 + bob, 3, bladeLen);
+        }
+      } else if (charData.weapon === 'scythe') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(8, -46 + bob, 2, 34);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(8, -46 + bob, 14, 4);
+      } else if (charData.weapon === 'spear' || charData.weapon === 'staff') {
+        ctx.fillStyle = c.trim;
+        ctx.fillRect(9, -46 + bob, 2.5, 36);
+        ctx.fillStyle = c.energy;
+        ctx.beginPath();
+        ctx.arc(10, -47 + bob, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (charData.weapon === 'tentacles' || charData.weapon === 'chains') {
+        ctx.strokeStyle = c.energy;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(8, -26 + bob);
+        ctx.quadraticCurveTo(16 + reach, -34, 22 + reach, -22);
+        ctx.stroke();
+      }
+
+      // Efecto de tajo en ataque
+      if (isAttack) {
+        ctx.strokeStyle = c.energy;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(12, -26 + bob, 16, -0.9, 0.9);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. ANIMACIÓN DEL MENÚ PRINCIPAL Y VITRINA DE PERSONAJES
+    // =========================================================================
+    const embers = Array.from({ length: 45 }, () => ({
+      x: Math.random() * 1200,
+      y: Math.random() * 700,
+      r: 1 + Math.random() * 2.5,
+      vy: -0.4 - Math.random() * 1.1,
+      vx: (Math.random() - 0.5) * 0.5
+    }));
+
+    function renderTitleBg() {
+      const canvas = document.getElementById('titleBgCanvas');
+      if (!canvas || document.getElementById('titleScreen').classList.contains('hidden')) return;
+      if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+        canvas.width = canvas.clientWidth || 1000;
+        canvas.height = canvas.clientHeight || 600;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Luna de sangre eclipsada en el fondo
+      const cx = canvas.width * 0.72;
+      const cy = canvas.height * 0.34;
+      const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, 180);
+      grad.addColorStop(0, 'rgba(220, 38, 38, 0.45)');
+      grad.addColorStop(0.6, 'rgba(127, 29, 29, 0.18)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 180, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 78, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#09040e';
+      ctx.beginPath();
+      ctx.arc(cx - 14, cy - 8, 66, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cenizas carmesí flotantes
+      embers.forEach(e => {
+        e.x += e.vx;
+        e.y += e.vy;
+        if (e.y < 0) { e.y = canvas.height; e.x = Math.random() * canvas.width; }
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.65)';
+        ctx.fillRect(e.x, e.y, e.r, e.r);
+      });
+    }
+
+    let globalTick = 0;
+    function renderShowcase() {
+      const c = ROSTER[showcaseIndex];
+      document.getElementById('showcaseCounter').textContent = `${showcaseIndex + 1} / ${ROSTER.length}`;
+      document.getElementById('showcaseFaction').textContent = c.faction;
+      document.getElementById('showcaseName').textContent = c.name + (c.unlockable && !malakorUnlocked ? ' 🔒' : '');
+      document.getElementById('showcaseTitle').textContent = c.title;
+      document.getElementById('showcaseQuote').textContent = `"${c.quote}"`;
+
+      const sc = document.getElementById('showcaseSpriteCanvas');
+      const sctx = sc.getContext('2d');
+      sctx.clearRect(0, 0, sc.width, sc.height);
+      drawCharacterSprite(sctx, c, 48, 84, 1, 'idle', globalTick, 1.55);
+    }
+
+    // =========================================================================
+    // 6. NAVEGACIÓN DE PANTALLAS Y SELECCIÓN DE EQUIPOS
+    // =========================================================================
+    function showScreen(screenId) {
+      ['titleScreen', 'selectScreen', 'storyCutsceneScreen', 'battleScreen', 'grimoireScreen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById(id).classList.remove('flex');
+      });
+      const el = document.getElementById(screenId);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function enterMode(mode) {
+      appMode = mode;
+      audio.sfxSelect();
+      const labels = {
+        story: '📜 MODO HISTORIA',
+        arcade: '⚔️ ARCADE VS JEFE',
+        local2p: '👥 MULTIJUGADOR LOCAL 2P',
+        online: '🌐 SALA ONLINE P2P (2 JUGADORES)',
+        training: '🧪 ENTRENAMIENTO'
+      };
+      document.getElementById('modeBadge').textContent = labels[mode] || mode.toUpperCase();
+
+      const p2Tabs = document.getElementById('playerTurnTabs');
+      const p2Wrap = document.getElementById('p2SlotsWrapper');
+      const p1Wrap = document.getElementById('p1SlotsWrapper');
+      const onlineBox = document.getElementById('onlineRoomPanel');
+      const stageBox = document.getElementById('stageSelectorBox');
+
+      p2Tabs.classList.add('hidden');
+      p2Wrap.classList.add('hidden');
+      onlineBox.classList.add('hidden');
+      stageBox.classList.remove('hidden');
+      p1Wrap.className = 'lg:col-span-12 gothic-panel rounded-2xl p-3';
+      editingPlayer = 1;
+
+      if (mode === 'local2p') {
+        p2Tabs.classList.remove('hidden');
+        p2Wrap.classList.remove('hidden');
+        p1Wrap.className = 'lg:col-span-6 gothic-panel rounded-2xl p-3';
+        setEditingPlayer(1);
+      } else if (mode === 'online') {
+        onlineBox.classList.remove('hidden');
+        p2Wrap.classList.remove('hidden');
+        p1Wrap.className = 'lg:col-span-6 gothic-panel rounded-2xl p-3';
+        stageBox.classList.add('hidden');
+        updateRoomStatusUI();
+      }
+
+      renderStageSelector();
+      renderSelectionUI();
+      showScreen('selectScreen');
+    }
+
+    function setEditingPlayer(pNum) {
+      editingPlayer = pNum;
+      document.getElementById('tabSelectP1').className = pNum === 1 ? 'px-3 py-1 text-xs font-bold bg-red-700 text-white' : 'px-3 py-1 text-xs font-bold bg-zinc-900 text-gray-300';
+      document.getElementById('tabSelectP2').className = pNum === 2 ? 'px-3 py-1 text-xs font-bold bg-sky-700 text-white' : 'px-3 py-1 text-xs font-bold bg-zinc-900 text-gray-300';
+    }
+
+    function renderStageSelector() {
+      const container = document.getElementById('stageButtons');
+      container.innerHTML = '';
+      STAGES.forEach(st => {
+        const active = selectedStageId === st.id;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${active ? 'bg-purple-800 border-purple-400 text-white shadow' : 'bg-zinc-900 border-zinc-700 text-gray-300 hover:bg-zinc-800'}`;
+        btn.textContent = st.name;
+        btn.onclick = () => {
+          selectedStageId = st.id;
+          audio.sfxSelect();
+          renderStageSelector();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderSelectionUI() {
+      // Slots P1
+      const slotsEl = document.getElementById('teamSlots');
+      slotsEl.innerHTML = '';
+      const roleLabels = ['1. POINT (Líder)', '2. MID (Relevo)', '3. ANCHOR (Remate)'];
+      selectedTeam.forEach((cid, idx) => {
+        const c = getChar(cid);
+        const card = document.createElement('div');
+        card.className = 'bg-black/60 border border-red-800/70 rounded-xl p-2 flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <canvas id="slotP1Canvas_${idx}" width="44" height="44" class="w-10 h-10 rounded bg-zinc-950 border border-red-900/50 shrink-0"></canvas>
+            <div class="truncate">
+              <div class="text-[9px] text-rose-400 font-arcade">${roleLabels[idx]}</div>
+              <div class="font-bold text-xs text-white truncate">${c.name}</div>
+            </div>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            ${['A', 'B', 'C'].map(a => `
+              <button data-p="1" data-slot="${idx}" data-assist="${a}" class="assist-pick px-1.5 py-0.5 rounded text-[10px] font-bold ${selectedAssists[idx] === a ? 'bg-amber-500 text-black' : 'bg-zinc-800 text-gray-300'}">${a}</button>
+            `).join('')}
+          </div>
+        `;
+        slotsEl.appendChild(card);
+        const sc = document.getElementById(`slotP1Canvas_${idx}`).getContext('2d');
+        drawCharacterSprite(sc, c, 22, 40, 1, 'idle', 0, 0.72);
+      });
+
+      // Slots P2
+      const p2SlotsEl = document.getElementById('p2TeamSlots');
+      p2SlotsEl.innerHTML = '';
+      selectedP2Team.forEach((cid, idx) => {
+        const c = getChar(cid);
+        const card = document.createElement('div');
+        card.className = 'bg-black/60 border border-sky-800/70 rounded-xl p-2 flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <canvas id="slotP2Canvas_${idx}" width="44" height="44" class="w-10 h-10 rounded bg-zinc-950 border border-sky-900/50 shrink-0"></canvas>
+            <div class="truncate">
+              <div class="text-[9px] text-sky-400 font-arcade">${roleLabels[idx]}</div>
+              <div class="font-bold text-xs text-white truncate">${c.name}</div>
+            </div>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            ${['A', 'B', 'C'].map(a => `
+              <button data-p="2" data-slot="${idx}" data-assist="${a}" class="assist-pick px-1.5 py-0.5 rounded text-[10px] font-bold ${selectedP2Assists[idx] === a ? 'bg-cyan-400 text-black' : 'bg-zinc-800 text-gray-300'}">${a}</button>
+            `).join('')}
+          </div>
+        `;
+        p2SlotsEl.appendChild(card);
+        const sc = document.getElementById(`slotP2Canvas_${idx}`).getContext('2d');
+        drawCharacterSprite(sc, c, 22, 40, -1, 'idle', 0, 0.72);
+      });
+
+      document.querySelectorAll('.assist-pick').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const p = Number(btn.dataset.p);
+          const slot = Number(btn.dataset.slot);
+          const ast = btn.dataset.assist;
+          if (p === 1) selectedAssists[slot] = ast;
+          else selectedP2Assists[slot] = ast;
+          audio.sfxSelect();
+          renderSelectionUI();
+        };
+      });
+
+      // Cuadrícula de 21 Luchadores
+      const grid = document.getElementById('rosterGrid');
+      grid.innerHTML = '';
+      const filtered = activeFactionFilter === 'ALL'
+        ? ROSTER
+        : ROSTER.filter(c => c.faction === activeFactionFilter);
+
+      filtered.forEach(c => {
+        const isLocked = c.unlockable && !malakorUnlocked;
+        const inP1 = selectedTeam.includes(c.id);
+        const inP2 = (appMode === 'local2p' || appMode === 'online') && selectedP2Team.includes(c.id);
+
+        const card = document.createElement('div');
+        card.className = `char-card rounded-xl p-2 bg-zinc-950/90 border border-purple-900/50 flex flex-col items-center text-center relative ${isLocked ? 'locked opacity-45 grayscale cursor-not-allowed' : ''} ${inP1 ? 'selected-p1' : ''} ${inP2 ? 'selected-p2' : ''}`;
+        card.innerHTML = `
+          ${inP1 ? '<span class="absolute top-1 left-1 px-1 rounded bg-red-600 text-[8px] font-arcade text-white">P1</span>' : ''}
+          ${inP2 ? '<span class="absolute top-1 right-1 px-1 rounded bg-sky-500 text-[8px] font-arcade text-black">P2</span>' : ''}
+          ${isLocked ? '<span class="absolute top-1 right-1 text-xs">🔒</span>' : ''}
+          <canvas id="gridSprite_${c.id}" width="54" height="54" class="w-12 h-12"></canvas>
+          <div class="font-bold text-[10px] text-white truncate w-full mt-1">${c.name}</div>
+          <div class="text-[8px] text-gray-400 truncate w-full">${c.faction}</div>
+        `;
+
+        card.onmouseenter = () => updatePreviewCard(c.id);
+        card.onclick = () => {
+          if (isLocked) return;
+          updatePreviewCard(c.id);
+          audio.sfxSelect();
+
+          if (editingPlayer === 2 && appMode === 'local2p') {
+            if (!selectedP2Team.includes(c.id)) {
+              selectedP2Team.shift();
+              selectedP2Team.push(c.id);
+            }
+          } else {
+            if (!selectedTeam.includes(c.id)) {
+              selectedTeam.shift();
+              selectedTeam.push(c.id);
+              if (appMode === 'online' && roomState.connected) {
+                broadcastMessage({ type: 'team_sync', team: selectedTeam });
+              }
+            }
+          }
+          renderSelectionUI();
+        };
+
+        grid.appendChild(card);
+        const gc = document.getElementById(`gridSprite_${c.id}`).getContext('2d');
+        drawCharacterSprite(gc, c, 27, 49, 1, 'idle', 0, 0.85);
+      });
+
+      updatePreviewCard(previewCharId);
+    }
+
+    function updatePreviewCard(charId) {
+      previewCharId = charId;
+      const c = getChar(charId);
+      document.getElementById('previewFaction').textContent = c.faction;
+      document.getElementById('previewName').textContent = c.name;
+      document.getElementById('previewArchetype').textContent = `${c.archetype} • Rol: ${c.role}`;
+      document.getElementById('statHp').textContent = (c.hp * 10).toLocaleString();
+      document.getElementById('statSpd').textContent = c.speedLabel;
+      document.getElementById('statRng').textContent = c.rangeLabel;
+      document.getElementById('previewGimmick').textContent = c.gimmick;
+      document.getElementById('prevAssistA').textContent = c.assists.A;
+      document.getElementById('prevAssistB').textContent = c.assists.B;
+      document.getElementById('prevAssistC').textContent = c.assists.C;
+      document.getElementById('previewSuper1').textContent = c.super1;
+      document.getElementById('previewSuper3').textContent = c.super3;
+
+      const pc = document.getElementById('previewCanvas').getContext('2d');
+      pc.clearRect(0, 0, 72, 72);
+      drawCharacterSprite(pc, c, 36, 65, 1, 'idle', globalTick, 1.15);
+    }
+
+    // =========================================================================
+    // 7. MULTIJUGADOR ONLINE P2P (PEERJS + BROADCASTCHANNEL)
+    // =========================================================================
+    function updateRoomStatusUI() {
+      const badge = document.getElementById('roomStatusBadge');
+      if (!badge) return;
+      if (roomState.simPeer) {
+        badge.textContent = `Sala ${roomState.code} (Simulación P2 Activa)`;
+        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-purple-800 text-purple-100 font-semibold';
+      } else if (roomState.connected) {
+        badge.textContent = `Sala ${roomState.code} • ${roomState.role === 'HOST' ? 'Anfitrión (P1)' : 'Invitado (P2)'}`;
+        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-800 text-emerald-100 font-semibold';
+      } else {
+        badge.textContent = 'Desconectado';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-gray-300 font-semibold';
+      }
+    }
+
+    function handleIncomingNetworkMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'hello') {
+        roomState.connected = true;
+        if (roomState.role === 'HOST') {
+          broadcastMessage({ type: 'welcome', code: roomState.code, team: selectedTeam, stageId: selectedStageId });
+        }
+        if (Array.isArray(msg.team) && msg.team.length === 3) {
+          selectedP2Team = msg.team;
+          renderSelectionUI();
+        }
+        const fb = document.getElementById('roomShareFeedback');
+        if (fb) fb.textContent = `¡Jugador 2 conectado a la sala ${roomState.code}! Equipos sincronizados.`;
+        updateRoomStatusUI();
+      } else if (msg.type === 'welcome' && roomState.role === 'CLIENT') {
+        roomState.connected = true;
+        if (Array.isArray(msg.team) && msg.team.length === 3) {
+          selectedP2Team = msg.team;
+          renderSelectionUI();
+        }
+        const fb = document.getElementById('roomShareFeedback');
+        if (fb) fb.textContent = `Conectado con el Anfitrión en la sala ${roomState.code}.`;
+        updateRoomStatusUI();
+      } else if (msg.type === 'team_sync') {
+        roomState.connected = true;
+        if (Array.isArray(msg.team) && msg.team.length === 3) {
+          selectedP2Team = msg.team;
+          renderSelectionUI();
+        }
+        updateRoomStatusUI();
+      } else if (msg.type === 'start_match') {
+        storyState.active = false;
+        const p2Ids = Array.isArray(msg.p1Team) && msg.p1Team.length === 3 ? msg.p1Team : selectedP2Team;
+        startBattle(p2Ids, false, false, selectedP2Assists);
+      } else if (msg.type === 'input' && game && !game.matchOver && appMode === 'online') {
+        applyRemoteInput(msg.input);
+      } else if (msg.type === 'ping') {
+        broadcastMessage({ type: 'pong', ts: msg.ts });
+      } else if (msg.type === 'pong' && msg.ts) {
+        const rtt = Math.max(1, Math.round(performance.now() - msg.ts));
+        const pingEl = document.getElementById('roomPingLabel');
+        if (pingEl) pingEl.textContent = `Ping: ${rtt} ms`;
+      }
+    }
+
+    function broadcastMessage(payload) {
+      if (netChannel) {
+        try { netChannel.postMessage(payload); } catch (e) {}
+      }
+      if (p2pConn && p2pConn.open) {
+        try { p2pConn.send(payload); } catch (e) {}
+      }
+    }
+
+    function bindPeerConnection(conn) {
+      p2pConn = conn;
+      conn.on('open', () => {
+        roomState.connected = true;
+        updateRoomStatusUI();
+        broadcastMessage({ type: 'hello', code: roomState.code, team: selectedTeam });
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (p2pConn && p2pConn.open) {
+            broadcastMessage({ type: 'ping', ts: performance.now() });
+          }
+        }, 3000);
+      });
+      conn.on('data', (data) => handleIncomingNetworkMessage(data));
+      conn.on('close', () => {
+        roomState.connected = false;
+        if (pingTimer) clearInterval(pingTimer);
+        const fb = document.getElementById('roomShareFeedback');
+        if (fb) fb.textContent = 'El otro jugador se desconectó de la sala.';
+        updateRoomStatusUI();
+      });
+    }
+
+    function setupNetworkChannel(code) {
+      if (netChannel) { try { netChannel.close(); } catch (e) {} }
+      if (p2pConn) { try { p2pConn.close(); } catch (e) {} p2pConn = null; }
+      if (p2pPeer) { try { p2pPeer.destroy(); } catch (e) {} p2pPeer = null; }
+      if (pingTimer) clearInterval(pingTimer);
+
+      if ('BroadcastChannel' in window) {
+        netChannel = new BroadcastChannel(`eclipse_room_${code}`);
+        netChannel.onmessage = (ev) => handleIncomingNetworkMessage(ev.data);
+      }
+
+      if (typeof Peer !== 'undefined') {
+        const hostPeerId = `eclipse-carmesi-room-${code}`;
+        const fb = document.getElementById('roomShareFeedback');
+        if (roomState.role === 'HOST') {
+          p2pPeer = new Peer(hostPeerId);
+          p2pPeer.on('open', () => {
+            if (fb) fb.textContent = `Sala ${code} abierta en red P2P. Comparte el enlace para que entre el Jugador 2.`;
+          });
+          p2pPeer.on('connection', (conn) => bindPeerConnection(conn));
+          p2pPeer.on('error', (err) => {
+            if (fb) fb.textContent = `Sala local lista (${code}). Estado red: ${err.type || 'esperando rival'}.`;
+          });
+        } else {
+          p2pPeer = new Peer();
+          p2pPeer.on('open', () => {
+            if (fb) fb.textContent = `Conectando con anfitrión de sala ${code}...`;
+            const conn = p2pPeer.connect(hostPeerId, { reliable: true });
+            bindPeerConnection(conn);
+          });
+          p2pPeer.on('error', (err) => {
+            if (fb) fb.textContent = `No se halló anfitrión remoto para ${code} (${err.type || 'sin conexión'}).`;
+          });
+        }
+      }
+    }
+
+    function getRoomShareUrl(code) {
+      const clean = (code || 'ECLIPSE1').trim().toUpperCase().slice(0, 10);
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?room=${encodeURIComponent(clean)}`;
+    }
+
+    function copyRoomLinkToClipboard(code) {
+      const url = getRoomShareUrl(code);
+      const fb = document.getElementById('roomShareFeedback');
+      const done = () => {
+        if (fb) fb.textContent = `Enlace copiado: ${url} — Envíalo al Jugador 2 para unirse a la sala ${code}.`;
+      };
+      try {
+        const tempInput = document.createElement('input');
+        tempInput.value = url;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        done();
+      } catch (e) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done).catch(done);
+        } else {
+          done();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. MODO HISTORIA POR CAPÍTULOS
+    // =========================================================================
+    function startStoryCampaign() {
+      storyState = { active: true, chapterIdx: 0 };
+      openStoryChapter(0);
+    }
+
+    function openStoryChapter(idx) {
+      const ch = STORY_CHAPTERS[idx];
+      const leader = getChar(selectedTeam[0]);
+      const st = STAGES.find(s => s.id === ch.stageId) || STAGES[0];
+
+      document.getElementById('storyChapterTag').textContent = `CAPÍTULO ${ch.chapter} DE ${STORY_CHAPTERS.length}`;
+      document.getElementById('storyChapterTitle').textContent = ch.title;
+      document.getElementById('storyStageBadge').textContent = st.name;
+      document.getElementById('storyHeroName').textContent = leader.name;
+      document.getElementById('storySpeakerName').textContent = `${leader.name}:`;
+
+      if (leader.id === 'malakor' && ch.chapter === 5) {
+        document.getElementById('storyNarrativeText').textContent = 'Has cruzado la grieta dimensional desde tu línea temporal derrotada. Frente al altar de la Corona del Crepúsculo te aguarda tu contraparte: Malakor Prime.';
+        document.getElementById('storyDialogueText').textContent = '"¡Solo un Arquitecto reinará sobre todas las líneas temporales! ¡Dame esa Corona!"';
+      } else {
+        document.getElementById('storyNarrativeText').textContent = ch.narrative;
+        document.getElementById('storyDialogueText').textContent = `"${leader.quote}"`;
+      }
+
+      document.getElementById('storyEnemyNames').textContent = ch.enemies.map(id => getChar(id).name).join(', ');
+      const hc = document.getElementById('storyHeroCanvas').getContext('2d');
+      hc.clearRect(0, 0, 80, 80);
+      drawCharacterSprite(hc, leader, 40, 72, 1, 'idle', 0, 1.35);
+
+      showScreen('storyCutsceneScreen');
+    }
+
+    // =========================================================================
+    // 9. MOTOR DE COMBATE 3V3 ESTILO DRAGON BALL FIGHTERZ
+    // =========================================================================
+    const FLOOR_Y = 468;
+    const ARENA_W = 1100;
+    const ARENA_H = 540;
+    const GRAVITY = 0.85;
+    let game = null;
+    const keysDown = {};
+    const remoteKeysDown = {};
+
+    function applyRemoteInput(inp) {
+      if (!inp) return;
+      Object.assign(remoteKeysDown, inp);
+    }
+
+    function createFighterUnit(charId, side, assistType, isBoss = false) {
+      const base = getChar(charId);
+      const maxHp = isBoss ? 2200 : base.hp;
+      return {
+        char: base,
+        side, // 1 = izquierda, 2 = derecha
+        assistType,
+        isBoss,
+        hp: maxHp,
+        blueHp: maxHp,
+        maxHp,
+        x: side === 1 ? 260 : 840,
+        y: FLOOR_Y,
+        vx: 0,
+        vy: 0,
+        facing: side === 1 ? 1 : -1,
+        state: 'idle',
+        stateTimer: 0,
+        attackType: null,
+        hasHitThisSwing: false,
+        superDashArmor: false,
+        assistCooldown: 0,
+        sparkingTimer: 0
+      };
+    }
+
+    function startBattle(enemyIds, isBossFinal = false, isTraining = false, enemyAssists = ['A', 'B', 'C']) {
+      const stageChoice = selectedStageId === 'random'
+        ? STAGES[Math.floor(Math.random() * 4)]
+        : (STAGES.find(s => s.id === selectedStageId) || STAGES[0]);
+
+      const p1Team = selectedTeam.map((id, i) => createFighterUnit(id, 1, selectedAssists[i], false));
+      const p2Team = enemyIds.map((id, i) => createFighterUnit(id, 2, enemyAssists[i] || 'A', isBossFinal && id === 'malakor'));
+
+      game = {
+        stage: stageChoice,
+        isBossFinal,
+        isTraining,
+        timer: 99,
+        frameCount: 0,
+        hitstop: 0,
+        screenFlash: 0,
+        flashColor: '#ffffff',
+        p1: {
+          team: p1Team,
+          activeIdx: 0,
+          meter: isTraining ? 700 : 100,
+          sparkingUsed: false,
+          comboCount: 0,
+          comboDamage: 0,
+          tauntedMalakor: false,
+          finishedWithCrouchLight: false,
+          finishedWithSuper3: false
+        },
+        p2: {
+          team: p2Team,
+          activeIdx: 0,
+          meter: 100,
+          sparkingUsed: false,
+          comboCount: 0,
+          comboDamage: 0,
+          phase2: false
+        },
+        projectiles: [],
+        assistsActive: [],
+        particles: [],
+        announcements: [{ text: '¡ROUND 1 — COMBATE!', timer: 75, color: '#fbbf24' }],
+        matchOver: false,
+        winner: null
+      };
+
+      document.getElementById('battleHeaderInfo').textContent = `${appMode.toUpperCase()} • ${stageChoice.name.toUpperCase()}`;
+      showScreen('battleScreen');
+      audio.sfxSelect();
+    }
+
+    function getActive(pObj) {
+      return pObj.team[pObj.activeIdx];
+    }
+
+    function spawnParticles(x, y, color, count = 12) {
+      if (!game) return;
+      for (let i = 0; i < count; i++) {
+        game.particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 11,
+          vy: (Math.random() - 0.7) * 10,
+          life: 22 + Math.random() * 14,
+          color,
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+
+    function announce(text, color = '#fbbf24', timer = 70) {
+      if (!game) return;
+      game.announcements.push({ text, color, timer });
+    }
+
+    function triggerAction(pNum, action) {
+      if (!game || game.matchOver) return;
+      const self = pNum === 1 ? game.p1 : game.p2;
+      const opp = pNum === 1 ? game.p2 : game.p1;
+      const f = getActive(self);
+      const target = getActive(opp);
+      if (!f || f.hp <= 0) return;
+
+      if (f.state === 'hit' || f.state === 'super') return;
+
+      if (action === 'up' && f.y >= FLOOR_Y) {
+        f.vy = -16.5;
+        f.state = 'jump';
+        audio.sfxDash();
+      } else if (action === 'superdash' && f.state !== 'superdash') {
+        f.state = 'superdash';
+        f.stateTimer = 26;
+        f.superDashArmor = true;
+        f.hasHitThisSwing = false;
+        f.facing = target.x >= f.x ? 1 : -1;
+        audio.sfxDash();
+        spawnParticles(f.x, f.y - 30, f.char.colors.energy, 10);
+      } else if (action === 'vanish' && self.meter >= 100) {
+        self.meter -= 100;
+        f.x = Math.max(60, Math.min(ARENA_W - 60, target.x + (target.facing * -58)));
+        f.y = target.y;
+        f.facing = target.x >= f.x ? 1 : -1;
+        f.state = 'attack';
+        f.attackType = 'vanish';
+        f.stateTimer = 16;
+        f.hasHitThisSwing = false;
+        game.hitstop = 5;
+        audio.sfxVanish();
+        spawnParticles(f.x, f.y - 30, '#38bdf8', 14);
+        announce('VANISH!', '#38bdf8', 40);
+      } else if (action === 'sparking' && !self.sparkingUsed) {
+        self.sparkingUsed = true;
+        const aliveCount = self.team.filter(u => u.hp > 0).length;
+        const durFrames = aliveCount === 3 ? 420 : (aliveCount === 2 ? 840 : 1260);
+        f.sparkingTimer = durFrames;
+        game.hitstop = 10;
+        game.screenFlash = 10;
+        game.flashColor = '#ef4444';
+        audio.sfxSparking();
+        spawnParticles(f.x, f.y - 35, '#ef4444', 28);
+        announce('¡DESPERTAR DEL ECLIPSE!', '#f87171', 75);
+      } else if (action === 'taunt') {
+        f.state = 'taunt';
+        f.stateTimer = 28;
+        audio.sfxTaunt();
+        announce('¡BURLA!', '#f472b6', 45);
+        if (pNum === 1 && target.char.id === 'malakor' && Math.abs(f.x - target.x) < 260) {
+          game.p1.tauntedMalakor = true;
+        }
+      } else if (action === 'super' && self.meter >= 100) {
+        const isLv3 = self.meter >= 300;
+        const cost = isLv3 ? 300 : 100;
+        self.meter -= cost;
+        f.state = 'super';
+        f.attackType = isLv3 ? 'super3' : 'super1';
+        f.stateTimer = isLv3 ? 38 : 26;
+        f.hasHitThisSwing = false;
+        f.facing = target.x >= f.x ? 1 : -1;
+        game.hitstop = 12;
+        game.screenFlash = 12;
+        game.flashColor = isLv3 ? '#fbbf24' : f.char.colors.energy;
+        audio.sfxSuper();
+        announce(isLv3 ? `¡SÚPER NV.3: ${f.char.super3.toUpperCase()}!` : `¡${f.char.super1.toUpperCase()}!`, isLv3 ? '#fbbf24' : '#f43f5e', 75);
+      } else if (action === 'light' || action === 'medium' || action === 'heavy') {
+        if (f.state === 'attack') return;
+        f.facing = target.x >= f.x ? 1 : -1;
+        const isCrouch = f.y >= FLOOR_Y && (pNum === 1 ? keysDown[p1Keys.down] : (keysDown[p2Keys.down] || remoteKeysDown.down));
+        f.state = 'attack';
+        if (action === 'heavy' && isCrouch) {
+          f.attackType = '2H';
+          f.stateTimer = 20;
+        } else if (action === 'light' && isCrouch) {
+          f.attackType = '2L';
+          f.stateTimer = 11;
+        } else {
+          f.attackType = action;
+          f.stateTimer = action === 'light' ? 11 : (action === 'medium' ? 15 : 20);
+        }
+        f.hasHitThisSwing = false;
+        audio.sfxDash();
+
+        if (action === 'medium' && Math.abs(f.x - target.x) > 155) {
+          game.projectiles.push({
+            ownerSide: pNum,
+            x: f.x + f.facing * 36,
+            y: f.y - 34,
+            vx: f.facing * 10.5,
+            damage: 55,
+            color: f.char.colors.energy,
+            life: 75
+          });
+        }
+      } else if (action === 'assist1' || action === 'assist2') {
+        const offset = action === 'assist1' ? 1 : 2;
+        const aIdx = (self.activeIdx + offset) % 3;
+        const ally = self.team[aIdx];
+        if (ally && ally.hp > 0 && ally.assistCooldown <= 0) {
+          ally.assistCooldown = ally.assistType === 'C' ? 420 : 260;
+          game.assistsActive.push({
+            unit: ally,
+            side: pNum,
+            x: f.x + f.facing * 45,
+            y: FLOOR_Y,
+            vx: ally.assistType === 'C' ? f.facing * 9 : f.facing * 3,
+            timer: 32,
+            hasHit: false
+          });
+          audio.sfxDash();
+          announce(`ASSIST ${ally.assistType}: ${ally.char.name.toUpperCase()}`, '#34d399', 45);
+        }
+      } else if (action === 'tag1' || action === 'tag2') {
+        const offset = action === 'tag1' ? 1 : 2;
+        const nextIdx = (self.activeIdx + offset) % 3;
+        const nextAlly = self.team[nextIdx];
+        if (nextAlly && nextAlly.hp > 0) {
+          nextAlly.x = f.x;
+          nextAlly.y = FLOOR_Y;
+          nextAlly.facing = f.facing;
+          self.activeIdx = nextIdx;
+          audio.sfxVanish();
+          spawnParticles(nextAlly.x, nextAlly.y - 30, '#a855f7', 16);
+          announce(`¡RELEVO: ${nextAlly.char.name.toUpperCase()}!`, '#c084fc', 50);
+        }
+      }
+    }
+
+    function applyHit(attacker, defender, rawDamage, knockbackX, knockbackY, attackTag) {
+      const attOwner = attacker.side === 1 ? game.p1 : game.p2;
+      const defOwner = defender.side === 1 ? game.p1 : game.p2;
+
+      const defHoldingBack = defender.side === 1
+        ? (defender.facing === 1 ? keysDown[p1Keys.left] : keysDown[p1Keys.right])
+        : (defender.facing === 1 ? (keysDown[p2Keys.left] || remoteKeysDown.left) : (keysDown[p2Keys.right] || remoteKeysDown.right));
+
+      if (defHoldingBack && defender.state !== 'attack' && defender.state !== 'superdash' && attackTag !== 'super3') {
+        const chip = Math.round(rawDamage * 0.15);
+        defender.hp = Math.max(1, defender.hp - chip);
+        defender.state = 'block';
+        defender.stateTimer = 10;
+        defender.vx = attacker.facing * 4;
+        attOwner.meter = Math.min(700, attOwner.meter + 15);
+        audio.sfxBlock();
+        spawnParticles(defender.x, defender.y - 32, '#38bdf8', 6);
+        return;
+      }
+
+      let finalDmg = rawDamage;
+      if (attackTag === '2H' && defender.state === 'superdash') {
+        finalDmg = Math.round(rawDamage * 1.45);
+        announce('¡CONTRAATAQUE ANTIAÉREO 2H!', '#fbbf24', 55);
+      }
+      if (attacker.sparkingTimer > 0) {
+        finalDmg = Math.round(finalDmg * 1.25);
+      }
+
+      defender.hp = Math.max(0, defender.hp - finalDmg);
+      defender.blueHp = Math.max(defender.hp, defender.blueHp - Math.round(finalDmg * 0.55));
+      defender.state = 'hit';
+      defender.stateTimer = attackTag === 'super3' ? 28 : 15;
+      defender.vx = attacker.facing * knockbackX;
+      if (knockbackY !== 0) defender.vy = knockbackY;
+
+      attOwner.meter = Math.min(700, attOwner.meter + Math.round(finalDmg * 0.35));
+      defOwner.meter = Math.min(700, defOwner.meter + Math.round(finalDmg * 0.2));
+      attOwner.comboCount += 1;
+      attOwner.comboDamage += finalDmg;
+      defOwner.comboCount = 0;
+      defOwner.comboDamage = 0;
+
+      game.hitstop = attackTag === 'super3' ? 10 : (finalDmg >= 100 ? 6 : 3);
+      if (finalDmg >= 100) audio.sfxHitHeavy();
+      else audio.sfxHitLight();
+      spawnParticles(defender.x, defender.y - 32, attacker.char.colors.energy, finalDmg >= 100 ? 20 : 10);
+
+      if (defender.isBoss && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5 && !game.p2.phase2) {
+        game.p2.phase2 = true;
+        game.stage = STAGES.find(s => s.id === 'astral') || game.stage;
+        game.screenFlash = 18;
+        game.flashColor = '#a855f7';
+        audio.sfxSparking();
+        announce('¡MALAKOR ENTRA EN MODO ECLIPSE (FASE 2)!', '#e879f9', 95);
+      }
+
+      if (defender.hp <= 0) {
+        if (attacker.side === 1) {
+          game.p1.finishedWithCrouchLight = (attackTag === '2L');
+          game.p1.finishedWithSuper3 = (attackTag === 'super3');
+        }
+        const nextAliveIdx = defOwner.team.findIndex(u => u.hp > 0);
+        if (nextAliveIdx !== -1) {
+          defOwner.activeIdx = nextAliveIdx;
+          const incoming = defOwner.team[nextAliveIdx];
+          incoming.x = defender.side === 1 ? 180 : 920;
+          incoming.y = FLOOR_Y - 60;
+          audio.sfxKO();
+          announce(`¡K.O.! ENTRA ${incoming.char.name.toUpperCase()}`, '#f87171', 70);
+        } else {
+          finishMatch(attacker.side);
+        }
+      }
+    }
+
+    function updateAI() {
+      if (!game || game.matchOver || game.isTraining) return;
+      if (appMode === 'local2p' || appMode === 'online') return;
+
+      const ai = getActive(game.p2);
+      const p1 = getActive(game.p1);
+      if (!ai || !p1 || ai.hp <= 0) return;
+
+      const dist = Math.abs(ai.x - p1.x);
+      ai.facing = p1.x >= ai.x ? 1 : -1;
+
+      if (ai.state === 'hit' || ai.state === 'attack' || ai.state === 'super' || ai.state === 'superdash') return;
+
+      const aggr = game.p2.phase2 ? 0.09 : (ai.isBoss ? 0.065 : 0.045);
+      const r = Math.random();
+
+      if (r < aggr * 0.45 && game.p2.meter >= 100 && dist < 340) {
+        triggerAction(2, 'super');
+      } else if (r < aggr * 0.9 && dist > 260) {
+        triggerAction(2, 'superdash');
+      } else if (dist < 110 && r < aggr * 2.2) {
+        triggerAction(2, Math.random() < 0.4 ? 'heavy' : 'light');
+      } else if (dist >= 160 && dist <= 360 && r < aggr * 1.1) {
+        triggerAction(2, 'medium');
+      } else {
+        const dir = p1.x > ai.x ? 1 : -1;
+        ai.vx = dir * ai.char.speed * (game.p2.phase2 ? 1.15 : 0.85);
+        ai.state = 'walk';
+      }
+    }
+
+    function updateBattle() {
+      if (!game) return;
+      game.frameCount++;
+
+      if (game.screenFlash > 0) game.screenFlash--;
+      if (game.hitstop > 0) {
+        game.hitstop--;
+        return;
+      }
+
+      game.announcements.forEach(a => a.timer--);
+      game.announcements = game.announcements.filter(a => a.timer > 0);
+
+      if (game.matchOver) return;
+
+      if (!game.isTraining && game.frameCount % 60 === 0) {
+        game.timer = Math.max(0, game.timer - 1);
+        if (game.timer === 0) {
+          const p1Total = game.p1.team.reduce((s, u) => s + u.hp, 0);
+          const p2Total = game.p2.team.reduce((s, u) => s + u.hp, 0);
+          finishMatch(p1Total >= p2Total ? 1 : 2, true);
+          return;
+        }
+      }
+
+      if (game.isTraining) {
+        game.p1.meter = 700;
+        const d = getActive(game.p2);
+        if (d && d.state === 'idle' && d.hp < d.maxHp) d.hp = Math.min(d.maxHp, d.hp + 8);
+      }
+
+      pollGamepads();
+
+      const f1 = getActive(game.p1);
+      const f2 = getActive(game.p2);
+      if (f1 && !['attack', 'super', 'hit', 'superdash', 'taunt'].includes(f1.state)) {
+        if (keysDown[p1Keys.left]) {
+          f1.vx = -f1.char.speed;
+          if (f1.y >= FLOOR_Y) f1.state = 'walk';
+        } else if (keysDown[p1Keys.right]) {
+          f1.vx = f1.char.speed;
+          if (f1.y >= FLOOR_Y) f1.state = 'walk';
+        } else {
+          f1.vx *= 0.72;
+          if (f1.y >= FLOOR_Y) f1.state = keysDown[p1Keys.down] ? 'crouch' : 'idle';
+        }
+        f1.facing = f2.x >= f1.x ? 1 : -1;
+      }
+
+      if ((appMode === 'local2p' || appMode === 'online') && f2 && !['attack', 'super', 'hit', 'superdash', 'taunt'].includes(f2.state)) {
+        const left2 = keysDown[p2Keys.left] || remoteKeysDown.left;
+        const right2 = keysDown[p2Keys.right] || remoteKeysDown.right;
+        const down2 = keysDown[p2Keys.down] || remoteKeysDown.down;
+        if (left2) {
+          f2.vx = -f2.char.speed;
+          if (f2.y >= FLOOR_Y) f2.state = 'walk';
+        } else if (right2) {
+          f2.vx = f2.char.speed;
+          if (f2.y >= FLOOR_Y) f2.state = 'walk';
+        } else {
+          f2.vx *= 0.72;
+          if (f2.y >= FLOOR_Y) f2.state = down2 ? 'crouch' : 'idle';
+        }
+        f2.facing = f1.x >= f2.x ? 1 : -1;
+      } else {
+        updateAI();
+      }
+
+      [game.p1, game.p2].forEach((pObj, pIdx) => {
+        const pNum = pIdx + 1;
+        const oppObj = pNum === 1 ? game.p2 : game.p1;
+        const enemy = getActive(oppObj);
+
+        pObj.team.forEach((u, idx) => {
+          if (u.assistCooldown > 0) u.assistCooldown--;
+          if (u.sparkingTimer > 0) {
+            u.sparkingTimer--;
+            if (u.hp < u.blueHp) u.hp = Math.min(u.blueHp, u.hp + 0.6);
+          }
+
+          if (idx !== pObj.activeIdx && u.hp > 0 && u.hp < u.blueHp) {
+            u.hp = Math.min(u.blueHp, u.hp + 0.35);
+          }
+          if (idx !== pObj.activeIdx) return;
+
+          if (u.state === 'superdash') {
+            const dx = enemy.x - u.x;
+            const dy = (enemy.y - 20) - (u.y - 20);
+            const len = Math.hypot(dx, dy) || 1;
+            u.vx = (dx / len) * 14.5;
+            u.vy = (dy / len) * 14.5;
+            u.stateTimer--;
+            if (Math.abs(dx) < 58 && Math.abs(dy) < 55 && !u.hasHitThisSwing) {
+              u.hasHitThisSwing = true;
+              applyHit(u, enemy, 65, 7, -5, 'superdash');
+              u.state = 'idle';
+              u.vy = -5;
+            } else if (u.stateTimer <= 0) {
+              u.state = 'idle';
+            }
+          } else {
+            u.x += u.vx;
+            u.y += u.vy;
+            if (u.y < FLOOR_Y) {
+              u.vy += GRAVITY;
+            } else {
+              u.y = FLOOR_Y;
+              u.vy = 0;
+            }
+          }
+
+          u.x = Math.max(48, Math.min(ARENA_W - 48, u.x));
+
+          if (u.stateTimer > 0) {
+            u.stateTimer--;
+            if ((u.state === 'attack' || u.state === 'super') && !u.hasHitThisSwing) {
+              const reach = u.attackType === 'super3' ? 270 : (u.attackType === 'super1' ? 230 : (u.attackType === 'heavy' || u.attackType === '2H' ? 125 : 95));
+              const hitX = u.x + u.facing * (reach * 0.55);
+              if (Math.abs(hitX - enemy.x) < reach * 0.75 && Math.abs(u.y - enemy.y) < 85) {
+                u.hasHitThisSwing = true;
+                const dmgMap = { '2L': 40, light: 50, medium: 75, heavy: 105, '2H': 115, vanish: 70, super1: 185, super3: 330 };
+                const kbY = u.attackType === '2H' ? -13.5 : (u.attackType === 'super3' ? -9 : 0);
+                applyHit(u, enemy, dmgMap[u.attackType] || 60, 8, kbY, u.attackType);
+              }
+            }
+            if (u.stateTimer <= 0 && ['attack', 'super', 'hit', 'block', 'taunt'].includes(u.state)) {
+              u.state = u.y < FLOOR_Y ? 'jump' : 'idle';
+              u.superDashArmor = false;
+            }
+          }
+        });
+      });
+
+      game.projectiles.forEach(pr => {
+        pr.x += pr.vx;
+        pr.life--;
+        const target = pr.ownerSide === 1 ? getActive(game.p2) : getActive(game.p1);
+        const shooter = pr.ownerSide === 1 ? getActive(game.p1) : getActive(game.p2);
+        if (target && target.hp > 0 && Math.abs(pr.x - target.x) < 42 && Math.abs(pr.y - (target.y - 34)) < 48) {
+          if (target.state === 'superdash') {
+            spawnParticles(pr.x, pr.y, pr.color, 6);
+            pr.life = 0;
+          } else {
+            applyHit(shooter, target, pr.damage, 5, 0, 'proj');
+            pr.life = 0;
+          }
+        }
+      });
+      game.projectiles = game.projectiles.filter(pr => pr.life > 0 && pr.x > 0 && pr.x < ARENA_W);
+
+      game.assistsActive.forEach(as => {
+        as.x += as.vx;
+        as.timer--;
+        const enemy = as.side === 1 ? getActive(game.p2) : getActive(game.p1);
+        if (!as.hasHit && enemy && enemy.hp > 0 && Math.abs(as.x - enemy.x) < 75) {
+          as.hasHit = true;
+          applyHit(as.unit, enemy, 55, 6, as.unit.assistType === 'B' ? -10 : 0, 'assist');
+        }
+      });
+      game.assistsActive = game.assistsActive.filter(as => as.timer > 0);
+
+      game.particles.forEach(pt => {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+      });
+      game.particles = game.particles.filter(pt => pt.life > 0);
+    }
+
+    function finishMatch(winnerSide, byTimeOver = false) {
+      if (!game || game.matchOver) return;
+      game.matchOver = true;
+      game.winner = winnerSide;
+      audio.sfxKO();
+
+      const p1Leader = getChar(selectedTeam[0]);
+      if (winnerSide === 1) {
+        announce('¡VICTORIA DEL ESCUADRÓN!', '#fbbf24', 120);
+      } else {
+        announce('DERROTA EN EL ABISMO...', '#ef4444', 120);
+      }
+
+      setTimeout(() => {
+        if (!game) return;
+        if (winnerSide === 1 && storyState.active) {
+          if (storyState.chapterIdx < STORY_CHAPTERS.length - 1) {
+            storyState.chapterIdx++;
+            openStoryChapter(storyState.chapterIdx);
+            return;
+          }
+        }
+
+        if (winnerSide === 1 && (game.isBossFinal || storyState.active)) {
+          if (!malakorUnlocked) {
+            malakorUnlocked = true;
+            localStorage.setItem('eclipse_malakor_unlocked', 'true');
+          }
+
+          const p1Active = getActive(game.p1);
+          const lowHp = p1Active && p1Active.hp <= p1Active.maxHp * 0.25;
+          const isFunny = game.p1.tauntedMalakor || game.p1.finishedWithCrouchLight || (byTimeOver && lowHp);
+
+          if (!unlockedEndings[p1Leader.id]) unlockedEndings[p1Leader.id] = {};
+          if (isFunny) unlockedEndings[p1Leader.id].funny = true;
+          else unlockedEndings[p1Leader.id].serious = true;
+          saveEndings();
+
+          showEndingModal(p1Leader, isFunny, byTimeOver);
+        } else {
+          showScreen('selectScreen');
+        }
+      }, 1700);
+    }
+
+    function showEndingModal(charData, isFunny, byTimeOver) {
+      const endObj = isFunny ? charData.funnyEnding : charData.seriousEnding;
+      document.getElementById('endingBadge').textContent = isFunny ? '🎭 FINAL GRACIOSO / ABSURDO DESBLOQUEADO' : '👑 FINAL SERIO / CANÓNICO DESBLOQUEADO';
+      document.getElementById('endingBadge').className = isFunny
+        ? 'px-3 py-1 rounded-full text-xs font-arcade bg-pink-900/90 text-pink-200 border border-pink-400'
+        : 'px-3 py-1 rounded-full text-xs font-arcade bg-amber-900/90 text-amber-200 border border-amber-400';
+      document.getElementById('endingCharTag').textContent = `Líder: ${charData.name}`;
+      document.getElementById('endingTitle').textContent = endObj.title;
+
+      let reason = 'Victoria directa en la batalla final contra Malakor Prime.';
+      if (isFunny) {
+        if (game?.p1?.tauntedMalakor) reason = 'Condición secreta: Ejecutaste una Burla (Taunt) frente a Malakor antes del golpe final.';
+        else if (game?.p1?.finishedWithCrouchLight) reason = 'Condición secreta: Remataste a Malakor con un Golpe Débil Agachado (2L).';
+        else if (byTimeOver) reason = 'Condición secreta: Ganaste por Agotamiento de Tiempo (Time Over) con poca vida.';
+      }
+      document.getElementById('endingReq').textContent = reason;
+      document.getElementById('endingStory').innerHTML = `<p>${endObj.text}</p>`;
+      document.getElementById('endingModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 10. RENDERIZADO DEL CANVAS DE BATALLA Y HUD
+    // =========================================================================
+    function renderBattle() {
+      const canvas = document.getElementById('gameCanvas');
+      if (!canvas || !game || document.getElementById('battleScreen').classList.contains('hidden')) return;
+      const ctx = canvas.getContext('2d');
+      const st = game.stage;
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+      bgGrad.addColorStop(0, st.sky1);
+      bgGrad.addColorStop(1, st.sky2);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+
+      ctx.fillStyle = st.moon;
+      ctx.beginPath();
+      ctx.arc(ARENA_W / 2, 165, 82, 0, Math.PI * 2);
+      ctx.fill();
+      if (st.id === 'cathedral' || st.id === 'astral') {
+        ctx.fillStyle = st.sky1;
+        ctx.beginPath();
+        ctx.arc(ARENA_W / 2 - 16, 155, 70, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      if (st.id === 'cathedral') {
+        for (let x = 80; x < ARENA_W; x += 180) {
+          ctx.fillRect(x, 40, 26, FLOOR_Y - 40);
+          ctx.beginPath();
+          ctx.arc(x + 13, 120, 48, 0, Math.PI);
+          ctx.fill();
+        }
+      } else if (st.id === 'forest') {
+        for (let x = 50; x < ARENA_W; x += 140) {
+          ctx.fillRect(x, 120, 18, FLOOR_Y - 120);
+          ctx.beginPath();
+          ctx.arc(x + 9, 130, 52, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (st.id === 'tombs') {
+        ctx.beginPath();
+        ctx.moveTo(140, FLOOR_Y); ctx.lineTo(310, 210); ctx.lineTo(480, FLOOR_Y);
+        ctx.moveTo(620, FLOOR_Y); ctx.lineTo(810, 180); ctx.lineTo(1000, FLOOR_Y);
+        ctx.fill();
+      } else {
+        for (let i = 0; i < 14; i++) {
+          const rx = (i * 97 + game.frameCount * 0.4) % ARENA_W;
+          const ry = 80 + (i * 53) % 280;
+          ctx.fillRect(rx, ry, 24, 14);
+        }
+      }
+
+      ctx.fillStyle = st.floor;
+      ctx.fillRect(0, FLOOR_Y, ARENA_W, ARENA_H - FLOOR_Y);
+      ctx.fillStyle = st.accent;
+      ctx.fillRect(0, FLOOR_Y, ARENA_W, 3);
+
+      game.assistsActive.forEach(as => {
+        drawCharacterSprite(ctx, as.unit.char, as.x, as.y, as.side === 1 ? 1 : -1, 'attack', game.frameCount, 1.9);
+      });
+
+      const f1 = getActive(game.p1);
+      const f2 = getActive(game.p2);
+      if (f1 && f1.hp > 0) {
+        drawCharacterSprite(ctx, f1.char, f1.x, f1.y, f1.facing, f1.state, game.frameCount, 2.25);
+      }
+      if (f2 && f2.hp > 0) {
+        const sc = f2.isBoss ? 2.75 : 2.25;
+        drawCharacterSprite(ctx, f2.char, f2.x, f2.y, f2.facing, f2.state, game.frameCount, sc);
+      }
+
+      game.projectiles.forEach(pr => {
+        ctx.fillStyle = pr.color;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      game.particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      });
+
+      drawHUD(ctx);
+
+      if (game.screenFlash > 0) {
+        ctx.fillStyle = game.flashColor;
+        ctx.globalAlpha = Math.min(0.38, game.screenFlash * 0.03);
+        ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function drawHUD(ctx) {
+      const f1 = getActive(game.p1);
+      const f2 = getActive(game.p2);
+
+      ctx.fillStyle = 'rgba(10, 5, 16, 0.88)';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ARENA_W / 2 - 36, 14, 72, 44);
+      ctx.strokeRect(ARENA_W / 2 - 36, 14, 72, 44);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 22px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(game.timer).padStart(2, '0'), ARENA_W / 2, 46);
+
+      if (f1) {
+        const barW = 420;
+        const x0 = 40;
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(x0, 20, barW, 20);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x0 + barW * (1 - f1.blueHp / f1.maxHp), 20, barW * (f1.blueHp / f1.maxHp), 20);
+        ctx.fillStyle = f1.sparkingTimer > 0 ? '#f43f5e' : '#22c55e';
+        ctx.fillRect(x0 + barW * (1 - f1.hp / f1.maxHp), 20, barW * (f1.hp / f1.maxHp), 20);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.strokeRect(x0, 20, barW, 20);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${f1.char.name.toUpperCase()} ${f1.sparkingTimer > 0 ? '[SPARKING]' : ''}`, x0, 56);
+
+        game.p1.team.forEach((ally, idx) => {
+          if (idx === game.p1.activeIdx) return;
+          const bx = x0 + (idx * 75);
+          ctx.fillStyle = ally.hp > 0 ? '#334155' : '#450a0a';
+          ctx.fillRect(bx, 64, 65, 8);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(bx, 64, 65 * (ally.hp / ally.maxHp), 8);
+        });
+      }
+
+      if (f2) {
+        const barW = 420;
+        const x0 = ARENA_W - 40 - barW;
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(x0, 20, barW, 20);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x0, 20, barW * (f2.blueHp / f2.maxHp), 20);
+        ctx.fillStyle = f2.isBoss ? '#a855f7' : '#ef4444';
+        ctx.fillRect(x0, 20, barW * (f2.hp / f2.maxHp), 20);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.strokeRect(x0, 20, barW, 20);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${f2.char.name.toUpperCase()} ${f2.isBoss ? (game.p2.phase2 ? '[FASE 2: ECLIPSE]' : '[JEFE FINAL]') : ''}`, x0 + barW, 56);
+
+        game.p2.team.forEach((ally, idx) => {
+          if (idx === game.p2.activeIdx) return;
+          const bx = x0 + barW - 65 - (idx * 75);
+          ctx.fillStyle = ally.hp > 0 ? '#334155' : '#450a0a';
+          ctx.fillRect(bx, 64, 65, 8);
+          ctx.fillStyle = '#f87171';
+          ctx.fillRect(bx, 64, 65 * (ally.hp / ally.maxHp), 8);
+        });
+      }
+
+      const drawMeter = (pObj, xPos, alignRight = false) => {
+        const levels = Math.floor(pObj.meter / 100);
+        const partial = (pObj.meter % 100) / 100;
+        const w = 280;
+        ctx.fillStyle = 'rgba(0,0,0,0.8)';
+        ctx.fillRect(xPos, ARENA_H - 34, w, 18);
+        ctx.fillStyle = levels >= 3 ? '#fbbf24' : '#38bdf8';
+        const fillW = w * (pObj.meter / 700);
+        ctx.fillRect(alignRight ? xPos + w - fillW : xPos, ARENA_H - 34, fillW, 18);
+        ctx.strokeStyle = '#a855f7';
+        ctx.strokeRect(xPos, ARENA_H - 34, w, 18);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px "Press Start 2P", monospace';
+        ctx.textAlign = alignRight ? 'right' : 'left';
+        ctx.fillText(`NV.${levels} (${Math.round((levels + partial) * 10) / 10})`, alignRight ? xPos + w : xPos, ARENA_H - 40);
+      };
+      drawMeter(game.p1, 40, false);
+      drawMeter(game.p2, ARENA_W - 320, true);
+
+      if (game.p1.comboCount >= 2) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 20px "Press Start 2P", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${game.p1.comboCount} HITS!`, 45, 135);
+      }
+      if (game.p2.comboCount >= 2) {
+        ctx.fillStyle = '#f87171';
+        ctx.font = 'bold 20px "Press Start 2P", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${game.p2.comboCount} HITS!`, ARENA_W - 45, 135);
+      }
+
+      game.announcements.forEach((a, idx) => {
+        ctx.fillStyle = a.color;
+        ctx.font = 'bold 16px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(a.text, ARENA_W / 2, 130 + idx * 28);
+      });
+    }
+
+    // =========================================================================
+    // 11. GAMEPAD API Y ENTRADAS DE TECLADO
+    // =========================================================================
+    let prevPadButtons = {};
+    function pollGamepads() {
+      if (!navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      [0, 1].forEach(idx => {
+        const pad = pads[idx];
+        if (!pad) return;
+        const pNum = idx + 1;
+        const pressed = (bIdx) => pad.buttons[bIdx]?.pressed;
+        const justPressed = (bIdx) => {
+          const key = `${idx}_${bIdx}`;
+          const cur = !!pressed(bIdx);
+          const was = !!prevPadButtons[key];
+          prevPadButtons[key] = cur;
+          return cur && !was;
+        };
+
+        if (pNum === 1) {
+          keysDown[p1Keys.left] = pressed(14) || pad.axes[0] < -0.4;
+          keysDown[p1Keys.right] = pressed(15) || pad.axes[0] > 0.4;
+          keysDown[p1Keys.down] = pressed(13) || pad.axes[1] > 0.4;
+        } else if (appMode === 'local2p') {
+          keysDown[p2Keys.left] = pressed(14) || pad.axes[0] < -0.4;
+          keysDown[p2Keys.right] = pressed(15) || pad.axes[0] > 0.4;
+          keysDown[p2Keys.down] = pressed(13) || pad.axes[1] > 0.4;
+        }
+
+        if (justPressed(12)) triggerAction(pNum, 'up');
+        if (justPressed(2)) triggerAction(pNum, 'light');
+        if (justPressed(3)) triggerAction(pNum, 'medium');
+        if (justPressed(1)) triggerAction(pNum, 'heavy');
+        if (justPressed(0)) triggerAction(pNum, 'superdash');
+        if (justPressed(5)) triggerAction(pNum, 'super');
+        if (justPressed(4)) triggerAction(pNum, 'assist1');
+        if (justPressed(7)) triggerAction(pNum, 'sparking');
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (rebindingTarget) {
+        e.preventDefault();
+        const { player, action } = rebindingTarget;
+        if (player === 1) {
+          p1Keys[action] = e.code;
+          localStorage.setItem('eclipse_p1_keys', JSON.stringify(p1Keys));
+        } else {
+          p2Keys[action] = e.code;
+          localStorage.setItem('eclipse_p2_keys', JSON.stringify(p2Keys));
+        }
+        rebindingTarget = null;
+        renderKeybindModal();
+        audio.sfxSelect();
+        return;
+      }
+
+      const wasDown = !!keysDown[e.code];
+      keysDown[e.code] = true;
+
+      if (!game || document.getElementById('battleScreen').classList.contains('hidden')) return;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (!wasDown) {
+        Object.entries(p1Keys).forEach(([act, code]) => {
+          if (code === e.code && !['left', 'right', 'down'].includes(act)) {
+            triggerAction(1, act);
+            if (appMode === 'online' && roomState.connected) {
+              broadcastMessage({ type: 'input', input: { [act]: true } });
+            }
+          }
+        });
+        if (appMode === 'local2p') {
+          Object.entries(p2Keys).forEach(([act, code]) => {
+            if (code === e.code && !['left', 'right', 'down'].includes(act)) {
+              triggerAction(2, act);
+            }
+          });
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keysDown[e.code] = false;
+    });
+
+    // =========================================================================
+    // 12. GRIMORIO DE LOS 42 FINALES Y MODAL DE CONTROLES
+    // =========================================================================
+    let selectedGrimoireCharId = 'demetrius';
+    function renderGrimoire() {
+      const list = document.getElementById('grimoireCharList');
+      list.innerHTML = '';
+      ROSTER.forEach(c => {
+        const st = unlockedEndings[c.id] || {};
+        const btn = document.createElement('button');
+        btn.className = `w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between transition ${selectedGrimoireCharId === c.id ? 'bg-purple-900/70 border-purple-400 text-white' : 'bg-black/50 border-purple-900/40 text-gray-300 hover:bg-zinc-900'}`;
+        btn.innerHTML = `
+          <div>
+            <div class="font-bold text-xs">${c.name}</div>
+            <div class="text-[10px] text-gray-400">${c.faction}</div>
+          </div>
+          <div class="flex gap-1 text-xs">
+            <span title="Final Serio">${st.serious ? '👑' : '🔒'}</span>
+            <span title="Final Gracioso">${st.funny ? '🎭' : '🔒'}</span>
+          </div>
+        `;
+        btn.onclick = () => {
+          selectedGrimoireCharId = c.id;
+          audio.sfxSelect();
+          renderGrimoire();
+        };
+        list.appendChild(btn);
+      });
+
+      const c = getChar(selectedGrimoireCharId);
+      const st = unlockedEndings[c.id] || {};
+      const pane = document.getElementById('grimoireDetailPane');
+      pane.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between border-b border-purple-900/60 pb-3 mb-4">
+            <div>
+              <h3 class="font-gothic font-black text-2xl text-white">${c.name} — ${c.title}</h3>
+              <p class="text-xs text-purple-300">${c.archetype} • ${c.gimmick}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded bg-red-950 border border-red-700 text-xs text-red-200">${c.faction}</span>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-black/50 p-4 rounded-xl border border-amber-700/50">
+              <div class="font-arcade text-[10px] text-amber-400 mb-1">👑 FINAL SERIO: ${st.serious ? c.seriousEnding.title : '??? (BLOQUEADO)'}</div>
+              <p class="text-xs text-gray-400 mb-2">Requisito: Vencer a Malakor Prime en combate directo como líder de equipo.</p>
+              <p class="text-sm text-gray-200 leading-relaxed">${st.serious ? c.seriousEnding.text : 'Derrota a Malakor Prime con este personaje para revelar su destino canónico.'}</p>
+            </div>
+
+            <div class="bg-black/50 p-4 rounded-xl border border-pink-700/50">
+              <div class="font-arcade text-[10px] text-pink-400 mb-1">🎭 FINAL GRACIOSO: ${st.funny ? c.funnyEnding.title : '??? (BLOQUEADO)'}</div>
+              <p class="text-xs text-gray-400 mb-2">Requisito: Ejecutar Burla (T) frente a Malakor antes de vencerlo, rematar con 2L (S+J) o ganar por Time Over.</p>
+              <p class="text-sm text-gray-200 leading-relaxed">${st.funny ? c.funnyEnding.text : 'Cumple una condición secreta contra Malakor para desbloquear este final absurdo.'}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKeybindModal() {
+      const actionNames = {
+        left: 'Izquierda', right: 'Derecha', up: 'Saltar', down: 'Agachar',
+        light: 'Golpe Débil', medium: 'Golpe Medio', heavy: 'Golpe Fuerte',
+        superdash: 'Super Dash', vanish: 'Vanish (1 Barra)', super: 'Súper Nv.1 / Nv.3',
+        assist1: 'Asistencia 1', assist2: 'Asistencia 2', tag1: 'Relevo 1', tag2: 'Relevo 2',
+        sparking: 'Sparking Blast', taunt: 'Burla (Final Oculto)'
+      };
+      const buildList = (elId, keyObj, pNum) => {
+        const el = document.getElementById(elId);
+        el.innerHTML = '';
+        Object.keys(actionNames).forEach(act => {
+          const isWaiting = rebindingTarget && rebindingTarget.player === pNum && rebindingTarget.action === act;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-zinc-950/90 px-2.5 py-1 rounded border border-zinc-800';
+          row.innerHTML = `
+            <span class="text-gray-300">${actionNames[act]}</span>
+            <button class="px-2 py-0.5 rounded font-mono text-[11px] ${isWaiting ? 'bg-amber-500 text-black font-bold' : 'bg-zinc-800 text-cyan-300 hover:bg-zinc-700'}">
+              ${isWaiting ? 'Pulsa una tecla...' : keyObj[act]}
+            </button>
+          `;
+          row.querySelector('button').onclick = () => {
+            rebindingTarget = { player: pNum, action: act };
+            renderKeybindModal();
+          };
+          el.appendChild(row);
+        });
+      };
+      buildList('p1KeybindList', p1Keys, 1);
+      buildList('p2KeybindList', p2Keys, 2);
+    }
+
+    // =========================================================================
+    // 13. EVENTOS DE INTERFAZ, JOYSTICK TÁCTIL Y BUCLE PRINCIPAL
+    // =========================================================================
+    function bindUIEvents() {
+      document.getElementById('btnLogoHome').onclick = () => { game = null; showScreen('titleScreen'); };
+      document.getElementById('btnNavHome').onclick = () => { game = null; showScreen('titleScreen'); };
+      document.getElementById('btnNavGrimoire').onclick = () => { renderGrimoire(); showScreen('grimoireScreen'); };
+      document.getElementById('btnCloseGrimoire').onclick = () => showScreen('titleScreen');
+      document.getElementById('btnEndingToGrimoire').onclick = () => {
+        document.getElementById('endingModal').classList.add('hidden');
+        renderGrimoire();
+        showScreen('grimoireScreen');
+      };
+      document.getElementById('btnCloseEnding').onclick = () => {
+        document.getElementById('endingModal').classList.add('hidden');
+        showScreen('titleScreen');
+      };
+
+      document.getElementById('btnRevealAllEndings').onclick = () => {
+        ROSTER.forEach(c => { unlockedEndings[c.id] = { serious: true, funny: true }; });
+        saveEndings();
+        renderGrimoire();
+        audio.sfxSparking();
+      };
+
+      document.getElementById('btnUnlockMalakor').onclick = () => {
+        malakorUnlocked = true;
+        localStorage.setItem('eclipse_malakor_unlocked', 'true');
+        audio.sfxSparking();
+        renderShowcase();
+        renderSelectionUI();
+      };
+
+      document.getElementById('btnToggleControls').onclick = () => {
+        renderKeybindModal();
+        document.getElementById('controlsModal').classList.remove('hidden');
+      };
+      const closeCtrl = () => {
+        rebindingTarget = null;
+        document.getElementById('controlsModal').classList.add('hidden');
+      };
+      document.getElementById('btnCloseControls').onclick = closeCtrl;
+      document.getElementById('btnCloseControls2').onclick = closeCtrl;
+      document.getElementById('btnResetKeys').onclick = () => {
+        p1Keys = { ...DEFAULT_P1_KEYS };
+        p2Keys = { ...DEFAULT_P2_KEYS };
+        localStorage.setItem('eclipse_p1_keys', JSON.stringify(p1Keys));
+        localStorage.setItem('eclipse_p2_keys', JSON.stringify(p2Keys));
+        renderKeybindModal();
+        audio.sfxSelect();
+      };
+
+      // Botones del menú principal
+      document.querySelectorAll('#mainMenuButtons .menu-btn').forEach(btn => {
+        btn.onclick = () => enterMode(btn.dataset.mode);
+      });
+
+      // Vitrina del título
+      document.getElementById('btnShowcasePrev').onclick = () => {
+        showcaseIndex = (showcaseIndex - 1 + ROSTER.length) % ROSTER.length;
+        audio.sfxSelect();
+        renderShowcase();
+      };
+      document.getElementById('btnShowcaseNext').onclick = () => {
+        showcaseIndex = (showcaseIndex + 1) % ROSTER.length;
+        audio.sfxSelect();
+        renderShowcase();
+      };
+      document.getElementById('btnShowcaseSelect').onclick = () => {
+        const c = ROSTER[showcaseIndex];
+        if (!c.unlockable || malakorUnlocked) {
+          selectedTeam[0] = c.id;
+        }
+        enterMode('story');
+      };
+
+      // Filtros por facción
+      document.querySelectorAll('.faction-btn').forEach(btn => {
+        btn.onclick = () => {
+          activeFactionFilter = btn.dataset.faction;
+          document.querySelectorAll('.faction-btn').forEach(b => {
+            b.className = b === btn
+              ? 'faction-btn px-2 py-1 rounded bg-red-800 text-white text-[11px] font-bold'
+              : 'faction-btn px-2 py-1 rounded bg-zinc-800 text-gray-300 text-[11px] font-semibold';
+          });
+          renderSelectionUI();
+        };
+      });
+
+      document.getElementById('tabSelectP1').onclick = () => setEditingPlayer(1);
+      document.getElementById('tabSelectP2').onclick = () => setEditingPlayer(2);
+
+      document.getElementById('btnRandomTeam').onclick = () => {
+        const pool = ROSTER.filter(c => !c.unlockable || malakorUnlocked).map(c => c.id);
+        pool.sort(() => Math.random() - 0.5);
+        if (editingPlayer === 2) selectedP2Team = pool.slice(0, 3);
+        else selectedTeam = pool.slice(0, 3);
+        audio.sfxSelect();
+        renderSelectionUI();
+      };
+
+      // Controles de sala multijugador
+      document.getElementById('btnCreateRoom').onclick = () => {
+        const code = (document.getElementById('roomCodeInput').value || 'ECLIPSE1').trim().toUpperCase().slice(0, 10);
+        document.getElementById('roomCodeInput').value = code;
+        roomState.code = code;
+        roomState.role = 'HOST';
+        roomState.connected = true;
+        setupNetworkChannel(code);
+        copyRoomLinkToClipboard(code);
+        broadcastMessage({ type: 'hello', code, team: selectedTeam });
+        audio.sfxSelect();
+        updateRoomStatusUI();
+      };
+
+      document.getElementById('btnJoinRoom').onclick = () => {
+        const code = (document.getElementById('roomCodeInput').value || 'ECLIPSE1').trim().toUpperCase().slice(0, 10);
+        document.getElementById('roomCodeInput').value = code;
+        roomState.code = code;
+        roomState.role = 'CLIENT';
+        roomState.connected = true;
+        setupNetworkChannel(code);
+        const fb = document.getElementById('roomShareFeedback');
+        if (fb) fb.textContent = `Conectando a la sala ${code}... Elige tu escuadrón de 3 luchadores.`;
+        broadcastMessage({ type: 'hello', code, team: selectedTeam });
+        audio.sfxSelect();
+        updateRoomStatusUI();
+      };
+
+      document.getElementById('btnCopyRoomLink').onclick = () => {
+        const code = (document.getElementById('roomCodeInput').value || 'ECLIPSE1').trim().toUpperCase().slice(0, 10);
+        copyRoomLinkToClipboard(code);
+        audio.sfxSelect();
+      };
+
+      document.getElementById('btnSimPeer').onclick = () => {
+        roomState.simPeer = !roomState.simPeer;
+        roomState.connected = roomState.simPeer;
+        const fb = document.getElementById('roomShareFeedback');
+        if (fb) fb.textContent = roomState.simPeer ? 'Simulación P2 activada. Pulsa ¡ENTRAR AL TORNEO! para probar el duelo.' : 'Simulación P2 desactivada.';
+        updateRoomStatusUI();
+        audio.sfxSelect();
+      };
+
+      // Botón iniciar combate / historia
+      document.getElementById('btnStartBattle').onclick = () => {
+        if (appMode === 'story') {
+          startStoryCampaign();
+        } else if (appMode === 'arcade') {
+          storyState.active = false;
+          startBattle(['malakor'], true, false);
+        } else if (appMode === 'local2p') {
+          storyState.active = false;
+          startBattle(selectedP2Team, false, false, selectedP2Assists);
+        } else if (appMode === 'online') {
+          storyState.active = false;
+          if (roomState.connected) {
+            broadcastMessage({ type: 'start_match', p1Team: selectedTeam, stageId: selectedStageId });
+          }
+          startBattle(selectedP2Team, false, false, selectedP2Assists);
+        } else if (appMode === 'training') {
+          storyState.active = false;
+          startBattle(['goliath', 'ignis', 'sakura'], false, true);
+        }
+      };
+
+      document.getElementById('btnProceedStoryBattle').onclick = () => {
+        const ch = STORY_CHAPTERS[storyState.chapterIdx];
+        const prevStage = selectedStageId;
+        selectedStageId = ch.stageId;
+        startBattle(ch.enemies, ch.chapter === 5, false);
+        selectedStageId = prevStage;
+      };
+
+      document.getElementById('btnBackToSelect').onclick = () => {
+        game = null;
+        showScreen('selectScreen');
+      };
+
+      // Controles táctiles (Botonera Arcade)
+      document.querySelectorAll('[data-touch]').forEach(btn => {
+        const act = btn.dataset.touch;
+        const press = (e) => {
+          e.preventDefault();
+          if (['left', 'right', 'down'].includes(act)) keysDown[p1Keys[act]] = true;
+          else triggerAction(1, act);
+        };
+        const release = (e) => {
+          e.preventDefault();
+          if (['left', 'right', 'down'].includes(act)) keysDown[p1Keys[act]] = false;
+        };
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+      });
+
+      // Joycon / Stick Virtual Táctil
+      const joyBase = document.getElementById('virtualJoystickBase');
+      const joyKnob = document.getElementById('virtualJoystickKnob');
+      if (joyBase && joyKnob) {
+        let joyTouchId = null;
+        let jumpTriggeredOnStick = false;
+
+        const resetJoystick = () => {
+          joyTouchId = null;
+          jumpTriggeredOnStick = false;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+          keysDown[p1Keys.left] = false;
+          keysDown[p1Keys.right] = false;
+          keysDown[p1Keys.down] = false;
+        };
+
+        const updateJoystickPos = (clientX, clientY) => {
+          const rect = joyBase.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.36;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+          const deadzone = maxR * 0.32;
+          keysDown[p1Keys.left] = dx < -deadzone;
+          keysDown[p1Keys.right] = dx > deadzone;
+          keysDown[p1Keys.down] = dy > deadzone * 1.15;
+
+          if (dy < -maxR * 0.58) {
+            if (!jumpTriggeredOnStick) {
+              jumpTriggeredOnStick = true;
+              triggerAction(1, 'up');
+            }
+          } else {
+            jumpTriggeredOnStick = false;
+          }
+        };
+
+        joyBase.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (joyTouchId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            joyTouchId = t.identifier;
+            updateJoystickPos(t.clientX, t.clientY);
+          }
+        }, { passive: false });
+
+        joyBase.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === joyTouchId) {
+              updateJoystickPos(t.clientX, t.clientY);
+              break;
+            }
+          }
+        }, { passive: false });
+
+        const endJoyTouch = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === joyTouchId) {
+              resetJoystick();
+              break;
+            }
+          }
+        };
+        joyBase.addEventListener('touchend', endJoyTouch, { passive: false });
+        joyBase.addEventListener('touchcancel', endJoyTouch, { passive: false });
+      }
+    }
+
+    function mainLoop() {
+      globalTick++;
+      renderTitleBg();
+      if (globalTick % 4 === 0 && !document.getElementById('titleScreen').classList.contains('hidden')) {
+        renderShowcase();
+      }
+      if (game && !document.getElementById('battleScreen').classList.contains('hidden')) {
+        updateBattle();
+        renderBattle();
+      }
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.onload = function () {
+      updateEndingCounter();
+      bindUIEvents();
+      renderShowcase();
+      renderStageSelector();
+      renderSelectionUI();
+
+      // Detectar si se abrió con enlace ?room=CODIGO
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        const cleanCode = roomParam.trim().toUpperCase().slice(0, 10);
+        document.getElementById('roomCodeInput').value = cleanCode;
+        roomState.code = cleanCode;
+        enterMode('online');
+      }
+
+      mainLoop();
+    };
+  </script>
+</body>
+</html>
