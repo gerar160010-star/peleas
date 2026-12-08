@@ -505,6 +505,21 @@
     </div>
   </div>
 
+  <!-- MODAL DE ELECCIÓN ONLINE: ANFITRIÓN O INVITADO -->
+  <div id="onlineChoiceModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="gothic-panel max-w-md w-full rounded-2xl p-6 border-2 border-cyan-500/70">
+      <h3 class="font-gothic font-black text-2xl text-cyan-200 mb-1">🌐 MODO EN LÍNEA</h3>
+      <p class="text-xs text-gray-300 mb-4">Elige tu papel. Ambos jugadores eligen personajes y se inicia cuando los dos pulsen LISTO.</p>
+      <label class="text-[11px] font-bold text-cyan-300">Código de sala</label>
+      <input id="onlineCodeInput" type="text" maxlength="10" value="ECLIPSE1" class="w-full mt-1 mb-4 px-3 py-2 rounded bg-zinc-900 border border-cyan-500/70 text-cyan-200 font-mono uppercase">
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btnChooseHost" class="px-3 py-4 rounded-xl bg-cyan-800 hover:bg-cyan-700 border border-cyan-400 text-white font-bold text-sm">👑 Anfitrión<br><span class="text-[10px] font-normal text-cyan-100">Crear sala</span></button>
+        <button id="btnChooseGuest" class="px-3 py-4 rounded-xl bg-indigo-800 hover:bg-indigo-700 border border-indigo-400 text-white font-bold text-sm">🎮 Invitado<br><span class="text-[10px] font-normal text-indigo-100">Unirse a sala</span></button>
+      </div>
+      <button id="btnCloseOnlineChoice" class="mt-4 w-full text-xs text-gray-400 hover:text-white">Cancelar</button>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. AUDIO SINTETIZADO ARCADE (WEB AUDIO API)
@@ -1239,6 +1254,8 @@
         setEditingPlayer(1);
       } else if (mode === 'online') {
         onlineBox.classList.remove('hidden');
+        // En línea la sala se elige en el modal: aquí solo se muestra el estado
+        ['btnCreateRoom', 'btnJoinRoom', 'roomCodeInput'].forEach(id => document.getElementById(id).classList.add('hidden'));
         p2Wrap.classList.remove('hidden');
         p1Wrap.className = 'lg:col-span-6 gothic-panel rounded-2xl p-3';
         stageBox.classList.add('hidden');
@@ -1247,6 +1264,7 @@
 
       renderStageSelector();
       renderSelectionUI();
+      updateOnlineStartButton();
       showScreen('selectScreen');
     }
 
@@ -1429,6 +1447,7 @@
     const isNetClient = () => appMode === 'online' && roomState.role === 'CLIENT' && roomState.connected;
 
     function updateRoomStatusUI() {
+      updateOnlineStartButton();
       const badge = document.getElementById('roomStatusBadge');
       if (!badge) return;
       if (roomState.simPeer) {
@@ -1476,6 +1495,8 @@
     function syncOwnTeam() {
       if (appMode !== 'online') return;
       netSend({ type: 'team', team: selectedTeam, assists: selectedAssists });
+      // Cambiar de personaje anula el LISTO para que ambos confirmen con el equipo final
+      if (myReady) setMyReady(false);
     }
 
     // Acción del jugador 1 local: en línea de invitado se envía al anfitrión
@@ -1572,6 +1593,8 @@
 
     function enterNetBattleAsClient() {
       storyState.active = false;
+      myReady = false;
+      rivalReady = false;
       if (netEndTimer) { clearTimeout(netEndTimer); netEndTimer = null; }
       game = null;
       lastSentDir = '';
@@ -1590,7 +1613,14 @@
           netSend({ type: 'team', team: selectedTeam, assists: selectedAssists });
           renderSelectionUI();
           break;
+        case 'ready': // el rival marca o desmarca LISTO
+          rivalReady = !!msg.v;
+          updateOnlineStartButton();
+          if (isNetHost()) maybeStartNet();
+          break;
         case 'team': // escuadrón del rival
+          rivalReady = false;
+          updateOnlineStartButton();
           selectedP2Team = sanitizeTeam(msg.team, selectedP2Team);
           selectedP2Assists = sanitizeAssists(msg.assists, selectedP2Assists);
           renderSelectionUI();
@@ -1631,6 +1661,54 @@
           break;
         }
       }
+    }
+
+    // Estado de LISTO: el combate empieza cuando ambos jugadores están listos
+    let myReady = false;
+    let rivalReady = false;
+
+    function setMyReady(v) {
+      myReady = v;
+      netSend({ type: 'ready', v });
+      updateOnlineStartButton();
+      if (isNetHost()) maybeStartNet();
+    }
+
+    // Solo el anfitrión decide el inicio: cuando ambos están listos, todo arranca a la vez
+    function maybeStartNet() {
+      if (!isNetHost() || !myReady || !rivalReady) return;
+      myReady = false;
+      rivalReady = false;
+      storyState.active = false;
+      startBattle(selectedP2Team, false, false, selectedP2Assists);
+      netSend({ type: 'start' });
+      updateOnlineStartButton();
+    }
+
+    function updateOnlineStartButton() {
+      const btn = document.getElementById('btnStartBattle');
+      if (!btn) return;
+      if (appMode !== 'online') {
+        btn.textContent = '⚔️ ¡ENTRAR AL TORNEO!';
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        return;
+      }
+      let label, disabled = false;
+      if (roomState.simPeer && !roomState.connected) {
+        label = '⚔️ ¡ENTRAR AL TORNEO! (IA)';
+      } else if (!roomState.connected) {
+        label = '⏳ ESPERANDO AL RIVAL…';
+        disabled = true;
+      } else if (myReady) {
+        label = rivalReady ? '⚔️ INICIANDO…' : '✅ LISTO · ESPERANDO AL RIVAL';
+      } else {
+        label = '✋ ¡LISTO!';
+      }
+      btn.textContent = label;
+      btn.disabled = disabled;
+      btn.classList.toggle('opacity-50', disabled);
+      btn.classList.toggle('cursor-not-allowed', disabled);
     }
 
     function closeNetwork() {
@@ -1682,6 +1760,8 @@
           game = null;
           showScreen('selectScreen');
         }
+        myReady = false;
+        rivalReady = false;
         setRoomFeedback(roomState.role === 'HOST'
           ? 'El Jugador 2 salió de la sala. Esperando a un nuevo rival...'
           : 'Se perdió la conexión con el anfitrión.');
@@ -1692,6 +1772,17 @@
     }
 
     // Crea la sala (HOST) o se une a ella (CLIENT) a través de PeerJS
+    // Servidores ICE: STUN para descubrir la ruta y TURN como respaldo cuando
+    // las redes (Wi-Fi, datos móviles, redes corporativas) bloquean la conexión directa.
+    const PEER_OPTIONS = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+        ]
+      }
+    };
+
     function startRoom(role) {
       const code = sanitizeRoomCode(document.getElementById('roomCodeInput').value);
       document.getElementById('roomCodeInput').value = code;
@@ -1707,7 +1798,7 @@
 
       if (role === 'HOST') {
         setRoomFeedback(`Creando la sala ${code}...`);
-        const peer = new Peer(ROOM_PREFIX + code);
+        const peer = new Peer(ROOM_PREFIX + code, PEER_OPTIONS);
         p2pPeer = peer;
         peer.on('open', () => {
           setRoomFeedback(`Sala ${code} abierta. Comparte el enlace ?room=${code} con el Jugador 2 y espera a que entre.`);
@@ -1720,7 +1811,7 @@
         });
       } else {
         setRoomFeedback(`Buscando la sala ${code}...`);
-        const peer = new Peer();
+        const peer = new Peer(PEER_OPTIONS);
         p2pPeer = peer;
         peer.on('open', () => {
           attachConnection(peer.connect(ROOM_PREFIX + code, { reliable: true }));
@@ -2919,7 +3010,14 @@
 
       // Botones del menú principal
       document.querySelectorAll('#mainMenuButtons .menu-btn').forEach(btn => {
-        btn.onclick = () => enterMode(btn.dataset.mode);
+        btn.onclick = () => {
+        if (btn.dataset.mode === 'online') {
+          document.getElementById('onlineChoiceModal').classList.remove('hidden');
+          audio.sfxSelect();
+        } else {
+          enterMode(btn.dataset.mode);
+        }
+      };
       });
 
       // Vitrina del título
@@ -2968,6 +3066,21 @@
       };
 
       // Controles de sala multijugador
+      // Modal de elección online: anfitrión (crea) o invitado (se une)
+      const enterOnlineAs = (role) => {
+        document.getElementById('roomCodeInput').value = sanitizeRoomCode(document.getElementById('onlineCodeInput').value);
+        document.getElementById('onlineChoiceModal').classList.add('hidden');
+        enterMode('online');
+        startRoom(role);
+        if (role === 'HOST') copyRoomLinkToClipboard(roomState.code);
+        audio.sfxSelect();
+      };
+      document.getElementById('btnChooseHost').onclick = () => enterOnlineAs('HOST');
+      document.getElementById('btnChooseGuest').onclick = () => enterOnlineAs('CLIENT');
+      document.getElementById('btnCloseOnlineChoice').onclick = () => {
+        document.getElementById('onlineChoiceModal').classList.add('hidden');
+      };
+
       document.getElementById('btnCreateRoom').onclick = () => {
         startRoom('HOST');
         copyRoomLinkToClipboard(roomState.code);
@@ -3005,13 +3118,15 @@
           startBattle(selectedP2Team, false, false, selectedP2Assists);
         } else if (appMode === 'online') {
           storyState.active = false;
-          if (isNetClient()) { setRoomFeedback('Solo el anfitrión puede iniciar el combate.'); return; }
-          if (!roomState.connected && !roomState.simPeer) {
+          if (roomState.simPeer && !roomState.connected) {
+            startBattle(selectedP2Team, false, false, selectedP2Assists);
+            return;
+          }
+          if (!roomState.connected) {
             setRoomFeedback(`Aún no hay rival. Comparte el enlace ?room=${roomState.code} y espera a que entre el Jugador 2.`);
             return;
           }
-          startBattle(selectedP2Team, false, false, selectedP2Assists);
-          netSend({ type: 'start' });
+          setMyReady(!myReady);
         } else if (appMode === 'training') {
           storyState.active = false;
           startBattle(['goliath', 'ignis', 'sakura'], false, true);
