@@ -76,7 +76,7 @@
         <p class="text-[10px] text-purple-300/80 uppercase tracking-widest">3v3 Tag-Team • 21 Luchadores • 4 Escenarios • Online P2P</p>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
       <button id="btnNavHome" class="px-2.5 py-1.5 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-gray-200 transition">
         🏰 Menú
       </button>
@@ -290,6 +290,11 @@
               <span id="previewGimmick" class="text-gray-300">Edictos de Sangre.</span>
             </div>
 
+            <div class="bg-black/50 p-2 rounded-lg border border-emerald-900/50 text-[11px]">
+              <span class="font-bold text-emerald-300">Estilo de juego:</span>
+              <span id="previewStyle" class="text-gray-300">Tirano Zoner.</span>
+            </div>
+
             <div class="bg-black/50 p-2 rounded-lg border border-purple-900/40 space-y-1 text-[11px]">
               <div><span class="text-rose-400 font-bold">Assist A:</span> <span id="prevAssistA" class="text-gray-300">Proyectil</span></div>
               <div><span class="text-sky-400 font-bold">Assist B:</span> <span id="prevAssistB" class="text-gray-300">Antiaéreo</span></div>
@@ -367,55 +372,51 @@
       </div>
 
       <!-- Controles Táctiles Responsivos: Joystick Virtual Izquierdo + Botonera Arcade Derecha -->
-      <div id="mobileTouchControls" class="lg:hidden touch-pad-zone mt-1 bg-zinc-950/90 border border-red-900/50 rounded-2xl p-2.5 sm:p-4 flex items-center justify-between gap-2 select-none">
-        <!-- Joystick Virtual (Joycon Touch) -->
-        <div class="flex flex-col items-center justify-center shrink-0">
-          <div id="virtualJoystickBase" class="touch-pad-zone relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-zinc-900 to-black border-2 border-red-700/70 shadow-[inset_0_0_18px_rgba(220,38,38,0.35)] flex items-center justify-center">
-            <span class="absolute top-1.5 text-[9px] text-red-400/60 font-bold">▲</span>
-            <span class="absolute bottom-1.5 text-[9px] text-red-400/60 font-bold">▼</span>
-            <span class="absolute left-2 text-[9px] text-red-400/60 font-bold">◀</span>
-            <span class="absolute right-2 text-[9px] text-red-400/60 font-bold">▶</span>
-            <div id="virtualJoystickKnob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-red-700 via-rose-600 to-amber-500 border-2 border-rose-200 shadow-[0_0_15px_rgba(239,68,68,0.8)] pointer-events-none transition-transform duration-75"></div>
+      <!-- Controles táctiles (móvil): fila de utilidades arriba; joystick a la izquierda y botonera arcade 3x2 a la derecha -->
+      <div id="mobileTouchControls" class="lg:hidden touch-pad-zone w-full max-w-md mx-auto mt-1 bg-zinc-950/95 border border-red-900/50 rounded-2xl p-2 select-none">
+        <div class="grid grid-cols-6 gap-1 mb-2">
+          <button data-touch="assist1" class="touch-pad-zone h-9 rounded-lg bg-emerald-950 border border-emerald-600/70 text-[10px] font-bold text-emerald-200 active:scale-95 active:bg-emerald-700">🤝A1</button>
+          <button data-touch="assist2" class="touch-pad-zone h-9 rounded-lg bg-emerald-950 border border-emerald-600/70 text-[10px] font-bold text-emerald-200 active:scale-95 active:bg-emerald-700">🤝A2</button>
+          <button data-touch="tag1" class="touch-pad-zone h-9 rounded-lg bg-purple-950 border border-purple-600/70 text-[10px] font-bold text-purple-200 active:scale-95 active:bg-purple-700">🔄R1</button>
+          <button data-touch="tag2" class="touch-pad-zone h-9 rounded-lg bg-purple-950 border border-purple-600/70 text-[10px] font-bold text-purple-200 active:scale-95 active:bg-purple-700">🔄R2</button>
+          <button data-touch="sparking" class="touch-pad-zone h-9 rounded-lg bg-amber-950 border border-amber-500/80 text-[10px] font-bold text-amber-300 active:scale-95 active:bg-amber-700">🔥Spark</button>
+          <button data-touch="taunt" class="touch-pad-zone h-9 rounded-lg bg-pink-950 border border-pink-600/70 text-[10px] font-bold text-pink-200 active:scale-95 active:bg-pink-700">🎭Burla</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <!-- Joystick virtual -->
+          <div class="flex flex-col items-center shrink-0">
+            <div id="virtualJoystickBase" class="touch-pad-zone relative w-28 h-28 rounded-full bg-gradient-to-b from-zinc-900 to-black border-2 border-red-700/70 shadow-[inset_0_0_18px_rgba(220,38,38,0.35)] flex items-center justify-center">
+              <span class="absolute top-1 text-[9px] text-red-400/60 font-bold">▲</span>
+              <span class="absolute bottom-1 text-[9px] text-red-400/60 font-bold">▼</span>
+              <span class="absolute left-1.5 text-[9px] text-red-400/60 font-bold">◀</span>
+              <span class="absolute right-1.5 text-[9px] text-red-400/60 font-bold">▶</span>
+              <div id="virtualJoystickKnob" class="w-11 h-11 rounded-full bg-gradient-to-tr from-red-700 via-rose-600 to-amber-500 border-2 border-rose-200 shadow-[0_0_15px_rgba(239,68,68,0.8)] pointer-events-none transition-transform duration-75"></div>
+            </div>
+            <span class="text-[9px] text-gray-400 mt-1 font-semibold tracking-wider uppercase">Mover · ▲ Saltar</span>
           </div>
-          <span class="text-[9px] text-gray-400 mt-1 font-semibold tracking-wider uppercase">Stick Táctil</span>
-        </div>
 
-        <!-- Panel Central Rápido (Asistencias, Relevos, Sparking y Burla) -->
-        <div class="grid grid-cols-2 gap-1.5 flex-1 max-w-[170px]">
-          <button data-touch="assist1" class="touch-pad-zone py-2 px-1 rounded-lg bg-emerald-950/90 border border-emerald-600/70 text-[10px] font-bold text-emerald-200 active:scale-95 active:bg-emerald-700">🤝 A1</button>
-          <button data-touch="assist2" class="touch-pad-zone py-2 px-1 rounded-lg bg-emerald-950/90 border border-emerald-600/70 text-[10px] font-bold text-emerald-200 active:scale-95 active:bg-emerald-700">🤝 A2</button>
-          <button data-touch="tag1" class="touch-pad-zone py-2 px-1 rounded-lg bg-purple-950/90 border border-purple-600/70 text-[10px] font-bold text-purple-200 active:scale-95 active:bg-purple-700">🔄 Rel.1</button>
-          <button data-touch="tag2" class="touch-pad-zone py-2 px-1 rounded-lg bg-purple-950/90 border border-purple-600/70 text-[10px] font-bold text-purple-200 active:scale-95 active:bg-purple-700">🔄 Rel.2</button>
-          <button data-touch="sparking" class="touch-pad-zone py-2 px-1 rounded-lg bg-amber-950/90 border border-amber-500/80 text-[10px] font-bold text-amber-300 active:scale-95 active:bg-amber-700">🔥 Spark</button>
-          <button data-touch="taunt" class="touch-pad-zone py-2 px-1 rounded-lg bg-pink-950/90 border border-pink-600/70 text-[10px] font-bold text-pink-200 active:scale-95 active:bg-pink-700">🎭 Burla</button>
-        </div>
-
-        <!-- Botonera Arcade Derecha (Golpes y Técnicas Especiales) -->
-        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 shrink-0">
-          <button data-touch="superdash" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-900/90 border-2 border-amber-400 text-[10px] font-arcade text-amber-100 shadow active:scale-90 active:bg-amber-600 flex flex-col items-center justify-center leading-tight">
-            <span>SD</span>
-            <span class="text-[7px] font-sans">Dash</span>
-          </button>
-          <button data-touch="vanish" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-cyan-900/90 border-2 border-cyan-400 text-[10px] font-arcade text-cyan-100 shadow active:scale-90 active:bg-cyan-600 flex flex-col items-center justify-center leading-tight">
-            <span>VN</span>
-            <span class="text-[7px] font-sans">Vanish</span>
-          </button>
-          <button data-touch="super" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-purple-700 to-rose-700 border-2 border-yellow-300 text-[10px] font-arcade text-white shadow-lg shadow-rose-600/40 active:scale-90 flex flex-col items-center justify-center leading-tight">
-            <span>SP</span>
-            <span class="text-[7px] font-sans">Súper</span>
-          </button>
-          <button data-touch="light" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-rose-900/90 border-2 border-rose-400 text-xs font-arcade text-white shadow active:scale-90 active:bg-rose-600 flex flex-col items-center justify-center leading-tight">
-            <span>L</span>
-            <span class="text-[7px] font-sans">Débil</span>
-          </button>
-          <button data-touch="medium" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-red-800/90 border-2 border-red-400 text-xs font-arcade text-white shadow active:scale-90 active:bg-red-600 flex flex-col items-center justify-center leading-tight">
-            <span>M</span>
-            <span class="text-[7px] font-sans">Medio</span>
-          </button>
-          <button data-touch="heavy" class="touch-pad-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-red-950 border-2 border-amber-500 text-xs font-arcade text-amber-200 shadow active:scale-90 active:bg-red-700 flex flex-col items-center justify-center leading-tight">
-            <span>H</span>
-            <span class="text-[7px] font-sans">Fuerte</span>
-          </button>
+          <!-- Botonera arcade 3x2 -->
+          <div class="grid grid-cols-3 gap-2 shrink-0">
+            <button data-touch="superdash" class="touch-pad-zone w-14 h-14 rounded-full bg-amber-900/90 border-2 border-amber-400 font-arcade text-[10px] text-amber-100 shadow active:scale-90 active:bg-amber-600 flex flex-col items-center justify-center leading-tight">
+              <span>SD</span><span class="text-[7px] font-sans">Dash</span>
+            </button>
+            <button data-touch="vanish" class="touch-pad-zone w-14 h-14 rounded-full bg-cyan-900/90 border-2 border-cyan-400 font-arcade text-[10px] text-cyan-100 shadow active:scale-90 active:bg-cyan-600 flex flex-col items-center justify-center leading-tight">
+              <span>VN</span><span class="text-[7px] font-sans">Vanish</span>
+            </button>
+            <button data-touch="super" class="touch-pad-zone w-14 h-14 rounded-full bg-gradient-to-br from-purple-700 to-rose-700 border-2 border-yellow-300 font-arcade text-[10px] text-white shadow-lg shadow-rose-600/40 active:scale-90 flex flex-col items-center justify-center leading-tight">
+              <span>SP</span><span class="text-[7px] font-sans">Súper</span>
+            </button>
+            <button data-touch="light" class="touch-pad-zone w-14 h-14 rounded-full bg-rose-900/90 border-2 border-rose-400 font-arcade text-[11px] text-white shadow active:scale-90 active:bg-rose-600 flex flex-col items-center justify-center leading-tight">
+              <span>L</span><span class="text-[7px] font-sans">Débil</span>
+            </button>
+            <button data-touch="medium" class="touch-pad-zone w-14 h-14 rounded-full bg-red-800/90 border-2 border-red-400 font-arcade text-[11px] text-white shadow active:scale-90 active:bg-red-600 flex flex-col items-center justify-center leading-tight">
+              <span>M</span><span class="text-[7px] font-sans">Medio</span>
+            </button>
+            <button data-touch="heavy" class="touch-pad-zone w-14 h-14 rounded-full bg-red-950 border-2 border-amber-500 font-arcade text-[11px] text-amber-200 shadow active:scale-90 active:bg-red-700 flex flex-col items-center justify-center leading-tight">
+              <span>H</span><span class="text-[7px] font-sans">Fuerte</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -819,6 +820,52 @@
       }
     ];
 
+    // =========================================================================
+    // 2b. ESTILOS DE JUEGO POR PERSONAJE (cada luchador combate distinto)
+    //   spd velocidad · jump salto · dmg daño que inflige · taken daño recibido
+    //   reach alcance · reachHeavy alcance extra del golpe fuerte · kb empuje
+    //   atkSpd velocidad de ataques · vanishCost barra que cuesta el Vanish
+    //   proj proyectil al atacar { on, minDist, dmg, spd, slow } (null = ninguno)
+    //   slowFrames / slowOnHeavy ralentizan al rival · poisonFrames veneno en golpes fuertes
+    //   rekka daño creciente en combo · aaBonus bonus antiaéreo 2H
+    //   armorHeavy súper armadura durante el golpe fuerte · clearProj destruye proyectiles rivales
+    // =========================================================================
+    const DEFAULT_STYLE = {
+      name: 'Equilibrado', desc: 'Sin rasgos especiales.',
+      spd: 1, jump: 1, dmg: 1, taken: 1, reach: 1, reachHeavy: 1, kb: 1, atkSpd: 1,
+      vanishCost: 100,
+      proj: { on: 'medium', minDist: 155, dmg: 55, spd: 10.5, slow: 0 },
+      slowFrames: 0, slowOnHeavy: false, poisonFrames: 0,
+      rekka: false, aaBonus: 1, armorHeavy: false, clearProj: false
+    };
+    const PLAYSTYLES = {
+      noble: { name: 'Tirano Zoner', desc: 'Alcance largo y jabalinas imperiales a media distancia.', reach: 1.15, proj: { on: 'medium', minDist: 180, dmg: 55, spd: 11, slow: 0 } },
+      wolf: { name: 'Rushdown Lunar', desc: 'Muy veloz y salta alto; pega menos fuerte, pero presiona sin pausa.', spd: 1.25, jump: 1.18, dmg: 0.9, atkSpd: 1.1, proj: null },
+      demon: { name: 'Presión Ígnea', desc: 'Sus golpes medios lanzan orbes de fuego casi siempre.', proj: { on: 'medium', minDist: 90, dmg: 40, spd: 8, slow: 0 } },
+      golem: { name: 'Coloso Blindado', desc: 'Lento, pero no retrocede al golpe fuerte y recibe menos daño.', spd: 0.8, dmg: 1.15, taken: 0.85, kb: 0.6, armorHeavy: true, proj: null },
+      witch: { name: 'Control Arcano', desc: 'Orbes veloces con el golpe débil a distancia que ralentizan al rival.', spd: 0.95, dmg: 0.95, proj: { on: 'light', minDist: 120, dmg: 35, spd: 12, slow: 90 } },
+      ninja: { name: 'Sombra Teleport', desc: 'Velocidad extrema; el Vanish cuesta solo 70 de barra.', spd: 1.3, vanishCost: 70, dmg: 0.95, proj: null },
+      mummy: { name: 'Arena Sepulcral', desc: 'Sus golpes fuertes dejan arena que ralentiza al rival.', slowFrames: 150, slowOnHeavy: true, proj: { on: 'medium', minDist: 200, dmg: 50, spd: 9, slow: 120 } },
+      angel: { name: 'Vuelo Sagrado', desc: 'Salta más alto y el antiaéreo 2H castiga el aire con +30% de daño.', jump: 1.2, aaBonus: 1.3 },
+      fishman: { name: 'Presa Abisal', desc: 'Tentáculos de alcance enorme: el golpe fuerte llega lejos y empuja más.', reach: 1.2, reachHeavy: 1.35, spd: 0.85, kb: 1.3, proj: null },
+      miko: { name: 'Rekka Espiritual', desc: 'Cada golpe seguido aumenta su daño, hasta +40%.', rekka: true, atkSpd: 1.15, spd: 1.1, proj: null },
+      spider: { name: 'Setplay Venenoso', desc: 'Sus golpes ralentizan al rival y el fuerte envenena.', slowFrames: 100, poisonFrames: 120, dmg: 0.95, proj: null },
+      hunter: { name: 'Francotirador', desc: 'Ballesta de plata: virotes que dañan a media y larga distancia.', reachHeavy: 1.15, proj: { on: 'medium', minDist: 200, dmg: 60, spd: 14, slow: 0 } },
+      banshee: { name: 'Frecuencia Sónica', desc: 'Rushdown que destruye los proyectiles rivales cercanos al atacar.', spd: 1.2, dmg: 0.95, clearProj: true, proj: null },
+      scarecrow: { name: 'Segador Errático', desc: 'Ataques rápidos con gran empuje; ataca y se aleja (hit & run).', atkSpd: 1.25, kb: 1.4, dmg: 0.95, proj: null },
+      twins: { name: 'Dinastía Doble', desc: 'Murciélagos veloces con el golpe débil a distancia; atacan muy rápido.', atkSpd: 1.1, spd: 1.1, proj: { on: 'light', minDist: 200, dmg: 30, spd: 9, slow: 0 } },
+      alchemist: { name: 'Alquimia Corrosiva', desc: 'Granadas de vitriolo a distancia; el golpe fuerte envenena.', poisonFrames: 150, proj: { on: 'medium', minDist: 160, dmg: 45, spd: 7, slow: 0 } },
+      headless: { name: 'Furia Descabezada', desc: 'Lanza su cráneo en llamas con el golpe fuerte a distancia y pega fuerte.', dmg: 1.1, spd: 0.9, proj: { on: 'heavy', minDist: 120, dmg: 70, spd: 13, slow: 0 } },
+      doll: { name: 'Muñeca Frágil', desc: 'Muy rápida y evasiva, pero recibe más daño y pega menos.', spd: 1.35, taken: 1.15, dmg: 0.9, proj: null },
+      gargoyle: { name: 'Piedra Viviente', desc: 'Lento y muy resistente; sus golpes empujan con fuerza.', spd: 0.75, taken: 0.8, kb: 1.3, proj: null },
+      yukionna: { name: 'Escarcha Profunda', desc: 'Haces de hielo que ralentizan al rival en cada golpe.', slowFrames: 60, proj: { on: 'medium', minDist: 150, dmg: 40, spd: 9, slow: 150 } },
+      boss: { name: 'Arquitecto', desc: 'Control dimensional: cadenas de largo alcance y proyectiles a todo rango.', reach: 1.1, dmg: 1.05, proj: { on: 'medium', minDist: 120, dmg: 60, spd: 12, slow: 0 } }
+    };
+    const PS_CACHE = {};
+    function styleFor(key) {
+      return PS_CACHE[key] || (PS_CACHE[key] = Object.assign({}, DEFAULT_STYLE, PLAYSTYLES[key] || {}));
+    }
+
     const STORY_CHAPTERS = [
       {
         chapter: 1, title: 'El Llamado de la Luna de Sangre', stageId: 'forest',
@@ -887,8 +934,9 @@
 
     // Red P2P / Sala
     let roomState = { code: 'ECLIPSE1', role: null, connected: false, simPeer: false };
-    let netChannel = null;
     let p2pPeer = null;
+    let netEndTimer = null;
+    let lastSentDir = '';
     let p2pConn = null;
     let pingTimer = null;
 
@@ -970,6 +1018,16 @@
       ctx.fillStyle = isHit ? '#ffffff' : c.outfit;
       const bodyW = charData.style === 'golem' || charData.style === 'gargoyle' ? 18 : (charData.style === 'doll' ? 11 : 14);
       ctx.fillRect(-bodyW / 2, -33 + bob, bodyW, 19);
+
+      // Sombreado: lado oscuro del torso, cinturón y borde de luz (look PS1 con volumen)
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(bodyW / 2 - 4, -33 + bob, 4, 19);
+      ctx.fillRect(-bodyW / 2, -33 + bob + 16, bodyW, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(-bodyW / 2, -33 + bob, 2, 15);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(-7 - stride * 0.5, -6, 5, 6);
+      ctx.fillRect(2 + stride * 0.5, -6, 5, 6);
 
       // Detalle / Núcleo en pecho
       ctx.fillStyle = c.trim;
@@ -1275,8 +1333,11 @@
           const p = Number(btn.dataset.p);
           const slot = Number(btn.dataset.slot);
           const ast = btn.dataset.assist;
+          // En línea el escuadrón rival no se edita desde aquí
+          if (p === 2 && appMode === 'online') return;
           if (p === 1) selectedAssists[slot] = ast;
           else selectedP2Assists[slot] = ast;
+          if (p === 1) syncOwnTeam();
           audio.sfxSelect();
           renderSelectionUI();
         };
@@ -1320,9 +1381,7 @@
             if (!selectedTeam.includes(c.id)) {
               selectedTeam.shift();
               selectedTeam.push(c.id);
-              if (appMode === 'online' && roomState.connected) {
-                broadcastMessage({ type: 'team_sync', team: selectedTeam });
-              }
+              syncOwnTeam();
             }
           }
           renderSelectionUI();
@@ -1351,6 +1410,8 @@
       document.getElementById('prevAssistC').textContent = c.assists.C;
       document.getElementById('previewSuper1').textContent = c.super1;
       document.getElementById('previewSuper3').textContent = c.super3;
+      const sty = styleFor(c.style);
+      document.getElementById('previewStyle').textContent = `${sty.name}: ${sty.desc}`;
 
       const pc = document.getElementById('previewCanvas').getContext('2d');
       pc.clearRect(0, 0, 72, 72);
@@ -1358,134 +1419,317 @@
     }
 
     // =========================================================================
-    // 7. MULTIJUGADOR ONLINE P2P (PEERJS + BROADCASTCHANNEL)
+    // 7. MULTIJUGADOR ONLINE P2P (PEERJS)
+    //    Modelo de anfitrión autoritativo: el anfitrión (P1, izquierda) simula el
+    //    combate y envía su estado ~30 veces por segundo; el invitado (P2, derecha)
+    //    envía sus pulsaciones y solo dibuja el estado que recibe.
     // =========================================================================
+    const ROOM_PREFIX = 'eclipse-carmesi-room-';
+    const isNetHost = () => appMode === 'online' && roomState.role === 'HOST' && roomState.connected && !roomState.simPeer;
+    const isNetClient = () => appMode === 'online' && roomState.role === 'CLIENT' && roomState.connected;
+
     function updateRoomStatusUI() {
       const badge = document.getElementById('roomStatusBadge');
       if (!badge) return;
       if (roomState.simPeer) {
-        badge.textContent = `Sala ${roomState.code} (Simulación P2 Activa)`;
+        badge.textContent = 'Simulación P2 (rival IA local)';
         badge.className = 'text-[10px] px-2 py-0.5 rounded bg-purple-800 text-purple-100 font-semibold';
       } else if (roomState.connected) {
-        badge.textContent = `Sala ${roomState.code} • ${roomState.role === 'HOST' ? 'Anfitrión (P1)' : 'Invitado (P2)'}`;
+        badge.textContent = `Sala ${roomState.code} • ${roomState.role === 'HOST' ? 'Anfitrión (P1) · conectado' : 'Invitado (P2) · conectado'}`;
         badge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-800 text-emerald-100 font-semibold';
+      } else if (roomState.role) {
+        badge.textContent = `Sala ${roomState.code} • ${roomState.role === 'HOST' ? 'esperando rival…' : 'conectando…'}`;
+        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-amber-900 text-amber-200 font-semibold';
       } else {
         badge.textContent = 'Desconectado';
         badge.className = 'text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-gray-300 font-semibold';
       }
     }
 
-    function handleIncomingNetworkMessage(msg) {
-      if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'hello') {
-        roomState.connected = true;
-        if (roomState.role === 'HOST') {
-          broadcastMessage({ type: 'welcome', code: roomState.code, team: selectedTeam, stageId: selectedStageId });
-        }
-        if (Array.isArray(msg.team) && msg.team.length === 3) {
-          selectedP2Team = msg.team;
-          renderSelectionUI();
-        }
-        const fb = document.getElementById('roomShareFeedback');
-        if (fb) fb.textContent = `¡Jugador 2 conectado a la sala ${roomState.code}! Equipos sincronizados.`;
-        updateRoomStatusUI();
-      } else if (msg.type === 'welcome' && roomState.role === 'CLIENT') {
-        roomState.connected = true;
-        if (Array.isArray(msg.team) && msg.team.length === 3) {
-          selectedP2Team = msg.team;
-          renderSelectionUI();
-        }
-        const fb = document.getElementById('roomShareFeedback');
-        if (fb) fb.textContent = `Conectado con el Anfitrión en la sala ${roomState.code}.`;
-        updateRoomStatusUI();
-      } else if (msg.type === 'team_sync') {
-        roomState.connected = true;
-        if (Array.isArray(msg.team) && msg.team.length === 3) {
-          selectedP2Team = msg.team;
-          renderSelectionUI();
-        }
-        updateRoomStatusUI();
-      } else if (msg.type === 'start_match') {
-        storyState.active = false;
-        const p2Ids = Array.isArray(msg.p1Team) && msg.p1Team.length === 3 ? msg.p1Team : selectedP2Team;
-        startBattle(p2Ids, false, false, selectedP2Assists);
-      } else if (msg.type === 'input' && game && !game.matchOver && appMode === 'online') {
-        applyRemoteInput(msg.input);
-      } else if (msg.type === 'ping') {
-        broadcastMessage({ type: 'pong', ts: msg.ts });
-      } else if (msg.type === 'pong' && msg.ts) {
-        const rtt = Math.max(1, Math.round(performance.now() - msg.ts));
-        const pingEl = document.getElementById('roomPingLabel');
-        if (pingEl) pingEl.textContent = `Ping: ${rtt} ms`;
-      }
+    function setRoomFeedback(text) {
+      const fb = document.getElementById('roomShareFeedback');
+      if (fb) fb.textContent = text;
     }
 
-    function broadcastMessage(payload) {
-      if (netChannel) {
-        try { netChannel.postMessage(payload); } catch (e) {}
-      }
+    function sanitizeRoomCode(raw) {
+      const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+      return clean || 'ECLIPSE1';
+    }
+
+    function sanitizeTeam(team, fallback) {
+      const ok = Array.isArray(team) && team.length === 3 && team.every(id => ROSTER.some(c => c.id === id));
+      return ok ? team.slice() : fallback;
+    }
+
+    function sanitizeAssists(list, fallback) {
+      const ok = Array.isArray(list) && list.length === 3 && list.every(a => ['A', 'B', 'C'].includes(a));
+      return ok ? list.slice() : fallback;
+    }
+
+    function netSend(payload) {
       if (p2pConn && p2pConn.open) {
         try { p2pConn.send(payload); } catch (e) {}
       }
     }
 
-    function bindPeerConnection(conn) {
-      p2pConn = conn;
-      conn.on('open', () => {
-        roomState.connected = true;
-        updateRoomStatusUI();
-        broadcastMessage({ type: 'hello', code: roomState.code, team: selectedTeam });
-        if (pingTimer) clearInterval(pingTimer);
-        pingTimer = setInterval(() => {
-          if (p2pConn && p2pConn.open) {
-            broadcastMessage({ type: 'ping', ts: performance.now() });
-          }
-        }, 3000);
-      });
-      conn.on('data', (data) => handleIncomingNetworkMessage(data));
-      conn.on('close', () => {
-        roomState.connected = false;
-        if (pingTimer) clearInterval(pingTimer);
-        const fb = document.getElementById('roomShareFeedback');
-        if (fb) fb.textContent = 'El otro jugador se desconectó de la sala.';
-        updateRoomStatusUI();
-      });
+    // Envía mi escuadrón y asistencias al rival (solo en modo en línea)
+    function syncOwnTeam() {
+      if (appMode !== 'online') return;
+      netSend({ type: 'team', team: selectedTeam, assists: selectedAssists });
     }
 
-    function setupNetworkChannel(code) {
-      if (netChannel) { try { netChannel.close(); } catch (e) {} }
+    // Acción del jugador 1 local: en línea de invitado se envía al anfitrión
+    function sendP1Action(act) {
+      if (isNetClient()) netSend({ type: 'act', a: act });
+      else triggerAction(1, act);
+    }
+
+    // El invitado envía su dirección solo cuando cambia
+    function syncClientDir() {
+      const d = { left: !!keysDown[p1Keys.left], right: !!keysDown[p1Keys.right], down: !!keysDown[p1Keys.down] };
+      const key = (d.left ? 'L' : '-') + (d.right ? 'R' : '-') + (d.down ? 'D' : '-');
+      if (key !== lastSentDir) {
+        lastSentDir = key;
+        netSend({ type: 'dir', d });
+      }
+    }
+
+    function serializeUnit(u) {
+      return {
+        c: u.char.id, as: u.assistType, b: u.isBoss, hp: u.hp, bh: u.blueHp, mh: u.maxHp,
+        x: u.x, y: u.y, vx: u.vx, vy: u.vy, f: u.facing, st: u.state, t: u.stateTimer,
+        at: u.attackType, sa: u.superDashArmor, ac: u.assistCooldown, sp: u.sparkingTimer,
+        sl: u.slowT, po: u.poison, ar: u.armor
+      };
+    }
+
+    function deserializeUnit(d, side) {
+      return {
+        char: getChar(d.c), side, assistType: d.as, isBoss: d.b,
+        hp: d.hp, blueHp: d.bh, maxHp: d.mh,
+        x: d.x, y: d.y, vx: d.vx, vy: d.vy, facing: d.f,
+        state: d.st, stateTimer: d.t, attackType: d.at,
+        hasHitThisSwing: false, superDashArmor: d.sa, assistCooldown: d.ac,
+        sparkingTimer: d.sp, slowT: d.sl, poison: d.po, armor: d.ar
+      };
+    }
+
+    // Anfitrión: foto del combate que se envía al invitado
+    function serializeBattle() {
+      const side = (p) => ({ ai: p.activeIdx, m: p.meter, cc: p.comboCount, cd: p.comboDamage, sk: p.sparkingUsed, ph: !!p.phase2 });
+      return {
+        type: 'state',
+        s: {
+          st: game.stage.id, tm: game.timer, fc: game.frameCount, mo: game.matchOver, w: game.winner,
+          sf: game.screenFlash, fl: game.flashColor,
+          an: game.announcements.map(a => ({ x: a.text, c: a.color, t: a.timer })),
+          p1: side(game.p1), p2: side(game.p2),
+          t1: game.p1.team.map(serializeUnit), t2: game.p2.team.map(serializeUnit),
+          pr: game.projectiles.map(p => ({ x: p.x, y: p.y, c: p.color })),
+          as: game.assistsActive.map(a => ({ s: a.side, i: (a.side === 1 ? game.p1 : game.p2).team.indexOf(a.unit), x: a.x, y: a.y, t: a.timer })),
+          pa: game.particles.slice(-40).map(p => ({ x: p.x, y: p.y, c: p.color, z: p.size }))
+        }
+      };
+    }
+
+    // Invitado: reconstruye el combate a partir de la foto del anfitrión
+    function applySnapshot(s) {
+      if (!s || document.getElementById('battleScreen').classList.contains('hidden')) return;
+      const firstFrame = !game;
+      const p1Team = s.t1.map(d => deserializeUnit(d, 1));
+      const p2Team = s.t2.map(d => deserializeUnit(d, 2));
+      const mkSide = (team, p) => ({
+        team, activeIdx: p.ai, meter: p.m, comboCount: p.cc, comboDamage: p.cd,
+        sparkingUsed: p.sk, phase2: p.ph, tauntedMalakor: false, finishedWithCrouchLight: false, finishedWithSuper3: false
+      });
+      game = {
+        stage: STAGES.find(x => x.id === s.st) || STAGES[0],
+        isBossFinal: false, isTraining: false,
+        timer: s.tm, frameCount: s.fc, hitstop: 0, screenFlash: s.sf, flashColor: s.fl,
+        p1: mkSide(p1Team, s.p1), p2: mkSide(p2Team, s.p2),
+        projectiles: s.pr.map(p => ({ x: p.x, y: p.y, color: p.c })),
+        assistsActive: s.as
+          .map(a => ({ unit: (a.s === 1 ? p1Team : p2Team)[a.i], side: a.s, x: a.x, y: a.y, timer: a.t, vx: 0, hasHit: true }))
+          .filter(a => a.unit),
+        particles: s.pa.map(p => ({ x: p.x, y: p.y, color: p.c, size: p.z })),
+        announcements: s.an.map(a => ({ text: a.x, color: a.c, timer: a.t })),
+        matchOver: s.mo, winner: s.w
+      };
+      if (firstFrame) {
+        document.getElementById('battleHeaderInfo').textContent = `EN LÍNEA • ${game.stage.name.toUpperCase()}`;
+      }
+      if (game.matchOver && !netEndTimer) {
+        netEndTimer = setTimeout(() => {
+          netEndTimer = null;
+          game = null;
+          showScreen('selectScreen');
+        }, 3500);
+      } else if (!game.matchOver && netEndTimer) {
+        clearTimeout(netEndTimer);
+        netEndTimer = null;
+      }
+    }
+
+    function enterNetBattleAsClient() {
+      storyState.active = false;
+      if (netEndTimer) { clearTimeout(netEndTimer); netEndTimer = null; }
+      game = null;
+      lastSentDir = '';
+      document.getElementById('battleHeaderInfo').textContent = `EN LÍNEA • SALA ${roomState.code}`;
+      showScreen('battleScreen');
+      audio.sfxSelect();
+    }
+
+    function handleNetMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      switch (msg.type) {
+        case 'hello': // el invitado se presenta ante el anfitrión
+          if (roomState.role !== 'HOST') break;
+          selectedP2Team = sanitizeTeam(msg.team, selectedP2Team);
+          selectedP2Assists = sanitizeAssists(msg.assists, selectedP2Assists);
+          netSend({ type: 'team', team: selectedTeam, assists: selectedAssists });
+          renderSelectionUI();
+          break;
+        case 'team': // escuadrón del rival
+          selectedP2Team = sanitizeTeam(msg.team, selectedP2Team);
+          selectedP2Assists = sanitizeAssists(msg.assists, selectedP2Assists);
+          renderSelectionUI();
+          break;
+        case 'start':
+          if (roomState.role === 'CLIENT') enterNetBattleAsClient();
+          break;
+        case 'act': // acción del invitado -> jugador 2 del anfitrión
+          if (isNetHost() && game && !game.matchOver) triggerAction(2, msg.a);
+          break;
+        case 'dir':
+          if (isNetHost() && msg.d) {
+            remoteKeysDown.left = !!msg.d.left;
+            remoteKeysDown.right = !!msg.d.right;
+            remoteKeysDown.down = !!msg.d.down;
+          }
+          break;
+        case 'state':
+          if (isNetClient()) applySnapshot(msg.s);
+          break;
+        case 'leave':
+          if (game && appMode === 'online') {
+            game = null;
+            showScreen('selectScreen');
+            setRoomFeedback('El rival abandonó el combate.');
+          }
+          break;
+        case 'full':
+          setRoomFeedback(`La sala ${roomState.code} ya tiene 2 jugadores.`);
+          break;
+        case 'ping':
+          netSend({ type: 'pong', ts: msg.ts });
+          break;
+        case 'pong': {
+          const rtt = Math.max(1, Math.round(performance.now() - msg.ts));
+          const pingEl = document.getElementById('roomPingLabel');
+          if (pingEl) pingEl.textContent = `Ping: ${rtt} ms`;
+          break;
+        }
+      }
+    }
+
+    function closeNetwork() {
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
       if (p2pConn) { try { p2pConn.close(); } catch (e) {} p2pConn = null; }
       if (p2pPeer) { try { p2pPeer.destroy(); } catch (e) {} p2pPeer = null; }
-      if (pingTimer) clearInterval(pingTimer);
+      roomState.connected = false;
+      Object.keys(remoteKeysDown).forEach(k => { remoteKeysDown[k] = false; });
+      lastSentDir = '';
+    }
 
-      if ('BroadcastChannel' in window) {
-        netChannel = new BroadcastChannel(`eclipse_room_${code}`);
-        netChannel.onmessage = (ev) => handleIncomingNetworkMessage(ev.data);
+    function startPing() {
+      if (pingTimer) clearInterval(pingTimer);
+      pingTimer = setInterval(() => netSend({ type: 'ping', ts: performance.now() }), 3000);
+    }
+
+    // Engancha una conexión P2P. Solo se admite un invitado por sala.
+    function attachConnection(conn) {
+      if (p2pConn && p2pConn !== conn && p2pConn.open) {
+        conn.on('open', () => {
+          try { conn.send({ type: 'full' }); } catch (e) {}
+          setTimeout(() => conn.close(), 300);
+        });
+        return;
+      }
+      p2pConn = conn;
+      conn.on('open', () => {
+        if (p2pConn !== conn) return;
+        roomState.connected = true;
+        roomState.simPeer = false;
+        if (roomState.role === 'CLIENT') {
+          netSend({ type: 'hello', team: selectedTeam, assists: selectedAssists });
+          setRoomFeedback(`Conectado a la sala ${roomState.code}. Esperando a que el anfitrión inicie el torneo...`);
+        } else {
+          setRoomFeedback(`¡Jugador 2 conectado a la sala ${roomState.code}! Elige tu escuadrón y pulsa ENTRAR AL TORNEO.`);
+        }
+        startPing();
+        updateRoomStatusUI();
+      });
+      conn.on('data', handleNetMessage);
+      const lost = () => {
+        if (p2pConn !== conn) return;
+        p2pConn = null;
+        roomState.connected = false;
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        Object.keys(remoteKeysDown).forEach(k => { remoteKeysDown[k] = false; });
+        lastSentDir = '';
+        if (appMode === 'online' && game && !document.getElementById('battleScreen').classList.contains('hidden')) {
+          game = null;
+          showScreen('selectScreen');
+        }
+        setRoomFeedback(roomState.role === 'HOST'
+          ? 'El Jugador 2 salió de la sala. Esperando a un nuevo rival...'
+          : 'Se perdió la conexión con el anfitrión.');
+        updateRoomStatusUI();
+      };
+      conn.on('close', lost);
+      conn.on('error', lost);
+    }
+
+    // Crea la sala (HOST) o se une a ella (CLIENT) a través de PeerJS
+    function startRoom(role) {
+      const code = sanitizeRoomCode(document.getElementById('roomCodeInput').value);
+      document.getElementById('roomCodeInput').value = code;
+      closeNetwork();
+      roomState.code = code;
+      roomState.role = role;
+      updateRoomStatusUI();
+
+      if (typeof Peer === 'undefined') {
+        setRoomFeedback('No se cargó la librería P2P (PeerJS). Revisa tu conexión a internet y recarga la página.');
+        return;
       }
 
-      if (typeof Peer !== 'undefined') {
-        const hostPeerId = `eclipse-carmesi-room-${code}`;
-        const fb = document.getElementById('roomShareFeedback');
-        if (roomState.role === 'HOST') {
-          p2pPeer = new Peer(hostPeerId);
-          p2pPeer.on('open', () => {
-            if (fb) fb.textContent = `Sala ${code} abierta en red P2P. Comparte el enlace para que entre el Jugador 2.`;
-          });
-          p2pPeer.on('connection', (conn) => bindPeerConnection(conn));
-          p2pPeer.on('error', (err) => {
-            if (fb) fb.textContent = `Sala local lista (${code}). Estado red: ${err.type || 'esperando rival'}.`;
-          });
-        } else {
-          p2pPeer = new Peer();
-          p2pPeer.on('open', () => {
-            if (fb) fb.textContent = `Conectando con anfitrión de sala ${code}...`;
-            const conn = p2pPeer.connect(hostPeerId, { reliable: true });
-            bindPeerConnection(conn);
-          });
-          p2pPeer.on('error', (err) => {
-            if (fb) fb.textContent = `No se halló anfitrión remoto para ${code} (${err.type || 'sin conexión'}).`;
-          });
-        }
+      if (role === 'HOST') {
+        setRoomFeedback(`Creando la sala ${code}...`);
+        const peer = new Peer(ROOM_PREFIX + code);
+        p2pPeer = peer;
+        peer.on('open', () => {
+          setRoomFeedback(`Sala ${code} abierta. Comparte el enlace ?room=${code} con el Jugador 2 y espera a que entre.`);
+        });
+        peer.on('connection', attachConnection);
+        peer.on('error', (err) => {
+          if (err.type === 'unavailable-id') setRoomFeedback(`La sala ${code} ya está en uso. Elige otro código.`);
+          else setRoomFeedback(`Error al crear la sala (${err.type || err.message || 'desconocido'}).`);
+          updateRoomStatusUI();
+        });
+      } else {
+        setRoomFeedback(`Buscando la sala ${code}...`);
+        const peer = new Peer();
+        p2pPeer = peer;
+        peer.on('open', () => {
+          attachConnection(peer.connect(ROOM_PREFIX + code, { reliable: true }));
+        });
+        peer.on('error', (err) => {
+          if (err.type === 'peer-unavailable') setRoomFeedback(`No hay ninguna sala activa con el código ${code}. Pide al anfitrión que la cree primero.`);
+          else setRoomFeedback(`Error al unirse a la sala (${err.type || err.message || 'desconocido'}).`);
+          updateRoomStatusUI();
+        });
       }
     }
 
@@ -1564,9 +1808,22 @@
     const keysDown = {};
     const remoteKeysDown = {};
 
-    function applyRemoteInput(inp) {
-      if (!inp) return;
-      Object.assign(remoteKeysDown, inp);
+    // Estilo de juego del luchador (valores base + rasgos propios)
+    function styleOf(u) {
+      return styleFor(u.char.style);
+    }
+
+    // Velocidad real: base del personaje x estilo; ralentizado por Arena/Veneno/Escarcha
+    function moveSpeed(u) {
+      return u.char.speed * styleOf(u).spd * (u.slowT > 0 ? 0.55 : 1);
+    }
+
+    // ¿Está pulsada una dirección para el jugador indicado?
+    // J1 usa su teclado; J2 usa el teclado local o el estado remoto en línea.
+    function dirHeld(side, dir) {
+      if (side === 1) return !!keysDown[p1Keys[dir]];
+      if (isNetHost()) return !!remoteKeysDown[dir];
+      return !!keysDown[p2Keys[dir]];
     }
 
     function createFighterUnit(charId, side, assistType, isBoss = false) {
@@ -1591,7 +1848,10 @@
         hasHitThisSwing: false,
         superDashArmor: false,
         assistCooldown: 0,
-        sparkingTimer: 0
+        sparkingTimer: 0,
+        slowT: 0,
+        poison: 0,
+        armor: false
       };
     }
 
@@ -1611,6 +1871,7 @@
         frameCount: 0,
         hitstop: 0,
         screenFlash: 0,
+        shake: 0,
         flashColor: '#ffffff',
         p1: {
           team: p1Team,
@@ -1679,7 +1940,7 @@
       if (f.state === 'hit' || f.state === 'super') return;
 
       if (action === 'up' && f.y >= FLOOR_Y) {
-        f.vy = -16.5;
+        f.vy = -16.5 * styleOf(f).jump;
         f.state = 'jump';
         audio.sfxDash();
       } else if (action === 'superdash' && f.state !== 'superdash') {
@@ -1690,8 +1951,8 @@
         f.facing = target.x >= f.x ? 1 : -1;
         audio.sfxDash();
         spawnParticles(f.x, f.y - 30, f.char.colors.energy, 10);
-      } else if (action === 'vanish' && self.meter >= 100) {
-        self.meter -= 100;
+      } else if (action === 'vanish' && self.meter >= styleOf(f).vanishCost) {
+        self.meter -= styleOf(f).vanishCost;
         f.x = Math.max(60, Math.min(ARENA_W - 60, target.x + (target.facing * -58)));
         f.y = target.y;
         f.facing = target.x >= f.x ? 1 : -1;
@@ -1739,7 +2000,8 @@
       } else if (action === 'light' || action === 'medium' || action === 'heavy') {
         if (f.state === 'attack') return;
         f.facing = target.x >= f.x ? 1 : -1;
-        const isCrouch = f.y >= FLOOR_Y && (pNum === 1 ? keysDown[p1Keys.down] : (keysDown[p2Keys.down] || remoteKeysDown.down));
+        const sty = styleOf(f);
+        const isCrouch = f.y >= FLOOR_Y && dirHeld(pNum, 'down');
         f.state = 'attack';
         if (action === 'heavy' && isCrouch) {
           f.attackType = '2H';
@@ -1751,16 +2013,26 @@
           f.attackType = action;
           f.stateTimer = action === 'light' ? 11 : (action === 'medium' ? 15 : 20);
         }
+        f.stateTimer = Math.max(6, Math.round(f.stateTimer / sty.atkSpd));
+        f.armor = action === 'heavy' && sty.armorHeavy;
         f.hasHitThisSwing = false;
         audio.sfxDash();
 
-        if (action === 'medium' && Math.abs(f.x - target.x) > 155) {
+        // Rasgo: destruir proyectiles rivales cercanos (Frecuencia Sónica)
+        if (action === 'light' && sty.clearProj) {
+          game.projectiles = game.projectiles.filter(pr => pr.ownerSide === pNum || Math.abs(pr.x - f.x) > 160);
+          spawnParticles(f.x + f.facing * 30, f.y - 40, f.char.colors.energy, 8);
+        }
+
+        // Proyectil propio del estilo (o el proyectil base del golpe medio a distancia)
+        if (sty.proj && action === sty.proj.on && Math.abs(f.x - target.x) > sty.proj.minDist) {
           game.projectiles.push({
             ownerSide: pNum,
             x: f.x + f.facing * 36,
             y: f.y - 34,
-            vx: f.facing * 10.5,
-            damage: 55,
+            vx: f.facing * sty.proj.spd,
+            damage: sty.proj.dmg,
+            slow: sty.proj.slow || 0,
             color: f.char.colors.energy,
             life: 75
           });
@@ -1803,9 +2075,7 @@
       const attOwner = attacker.side === 1 ? game.p1 : game.p2;
       const defOwner = defender.side === 1 ? game.p1 : game.p2;
 
-      const defHoldingBack = defender.side === 1
-        ? (defender.facing === 1 ? keysDown[p1Keys.left] : keysDown[p1Keys.right])
-        : (defender.facing === 1 ? (keysDown[p2Keys.left] || remoteKeysDown.left) : (keysDown[p2Keys.right] || remoteKeysDown.right));
+      const defHoldingBack = dirHeld(defender.side, defender.facing === 1 ? 'left' : 'right');
 
       if (defHoldingBack && defender.state !== 'attack' && defender.state !== 'superdash' && attackTag !== 'super3') {
         const chip = Math.round(rawDamage * 0.15);
@@ -1819,9 +2089,12 @@
         return;
       }
 
-      let finalDmg = rawDamage;
+      const aSty = styleOf(attacker);
+      let finalDmg = rawDamage * aSty.dmg * styleOf(defender).taken;
+      if (aSty.rekka) finalDmg *= Math.min(1.4, 1 + 0.04 * attOwner.comboCount);
+      if (attackTag === '2H' && defender.y < FLOOR_Y) finalDmg *= aSty.aaBonus;
       if (attackTag === '2H' && defender.state === 'superdash') {
-        finalDmg = Math.round(rawDamage * 1.45);
+        finalDmg *= 1.45;
         announce('¡CONTRAATAQUE ANTIAÉREO 2H!', '#fbbf24', 55);
       }
       if (attacker.sparkingTimer > 0) {
@@ -1830,10 +2103,21 @@
 
       defender.hp = Math.max(0, defender.hp - finalDmg);
       defender.blueHp = Math.max(defender.hp, defender.blueHp - Math.round(finalDmg * 0.55));
-      defender.state = 'hit';
-      defender.stateTimer = attackTag === 'super3' ? 28 : 15;
-      defender.vx = attacker.facing * knockbackX;
-      if (knockbackY !== 0) defender.vy = knockbackY;
+      // Súper armadura (Coloso): el golpe recibido no interrumpe su ataque fuerte
+      if (!defender.armor) {
+        defender.state = 'hit';
+        defender.stateTimer = attackTag === 'super3' ? 28 : 15;
+        defender.vx = attacker.facing * knockbackX * aSty.kb;
+        if (knockbackY !== 0) defender.vy = knockbackY;
+      }
+      // Efectos de estilo: ralentizar (arena, telaraña, escarcha) y veneno
+      const heavyTag = ['heavy', '2H', 'super1', 'super3'].includes(attackTag);
+      if (aSty.slowFrames && (!aSty.slowOnHeavy || heavyTag)) {
+        defender.slowT = Math.max(defender.slowT, aSty.slowFrames);
+      }
+      if (aSty.poisonFrames && heavyTag) {
+        defender.poison = Math.max(defender.poison, aSty.poisonFrames);
+      }
 
       attOwner.meter = Math.min(700, attOwner.meter + Math.round(finalDmg * 0.35));
       defOwner.meter = Math.min(700, defOwner.meter + Math.round(finalDmg * 0.2));
@@ -1843,6 +2127,7 @@
       defOwner.comboDamage = 0;
 
       game.hitstop = attackTag === 'super3' ? 10 : (finalDmg >= 100 ? 6 : 3);
+      game.shake = Math.max(game.shake || 0, finalDmg >= 100 ? 9 : 4);
       if (finalDmg >= 100) audio.sfxHitHeavy();
       else audio.sfxHitLight();
       spawnParticles(defender.x, defender.y - 32, attacker.char.colors.energy, finalDmg >= 100 ? 20 : 10);
@@ -1877,7 +2162,7 @@
 
     function updateAI() {
       if (!game || game.matchOver || game.isTraining) return;
-      if (appMode === 'local2p' || appMode === 'online') return;
+      if (appMode === 'local2p' || isNetHost() || isNetClient()) return;
 
       const ai = getActive(game.p2);
       const p1 = getActive(game.p1);
@@ -1901,7 +2186,7 @@
         triggerAction(2, 'medium');
       } else {
         const dir = p1.x > ai.x ? 1 : -1;
-        ai.vx = dir * ai.char.speed * (game.p2.phase2 ? 1.15 : 0.85);
+        ai.vx = dir * moveSpeed(ai) * (game.p2.phase2 ? 1.15 : 0.85);
         ai.state = 'walk';
       }
     }
@@ -1911,6 +2196,7 @@
       game.frameCount++;
 
       if (game.screenFlash > 0) game.screenFlash--;
+      if (game.shake > 0) game.shake--;
       if (game.hitstop > 0) {
         game.hitstop--;
         return;
@@ -1937,16 +2223,14 @@
         if (d && d.state === 'idle' && d.hp < d.maxHp) d.hp = Math.min(d.maxHp, d.hp + 8);
       }
 
-      pollGamepads();
-
       const f1 = getActive(game.p1);
       const f2 = getActive(game.p2);
       if (f1 && !['attack', 'super', 'hit', 'superdash', 'taunt'].includes(f1.state)) {
         if (keysDown[p1Keys.left]) {
-          f1.vx = -f1.char.speed;
+          f1.vx = -moveSpeed(f1);
           if (f1.y >= FLOOR_Y) f1.state = 'walk';
         } else if (keysDown[p1Keys.right]) {
-          f1.vx = f1.char.speed;
+          f1.vx = moveSpeed(f1);
           if (f1.y >= FLOOR_Y) f1.state = 'walk';
         } else {
           f1.vx *= 0.72;
@@ -1955,15 +2239,15 @@
         f1.facing = f2.x >= f1.x ? 1 : -1;
       }
 
-      if ((appMode === 'local2p' || appMode === 'online') && f2 && !['attack', 'super', 'hit', 'superdash', 'taunt'].includes(f2.state)) {
-        const left2 = keysDown[p2Keys.left] || remoteKeysDown.left;
-        const right2 = keysDown[p2Keys.right] || remoteKeysDown.right;
-        const down2 = keysDown[p2Keys.down] || remoteKeysDown.down;
+      if ((appMode === 'local2p' || isNetHost()) && f2 && !['attack', 'super', 'hit', 'superdash', 'taunt'].includes(f2.state)) {
+        const left2 = dirHeld(2, 'left');
+        const right2 = dirHeld(2, 'right');
+        const down2 = dirHeld(2, 'down');
         if (left2) {
-          f2.vx = -f2.char.speed;
+          f2.vx = -moveSpeed(f2);
           if (f2.y >= FLOOR_Y) f2.state = 'walk';
         } else if (right2) {
-          f2.vx = f2.char.speed;
+          f2.vx = moveSpeed(f2);
           if (f2.y >= FLOOR_Y) f2.state = 'walk';
         } else {
           f2.vx *= 0.72;
@@ -1981,6 +2265,11 @@
 
         pObj.team.forEach((u, idx) => {
           if (u.assistCooldown > 0) u.assistCooldown--;
+          if (u.slowT > 0) u.slowT--;
+          if (u.poison > 0) {
+            u.poison--;
+            if (u.hp > 1) u.hp = Math.max(1, u.hp - 0.2);
+          }
           if (u.sparkingTimer > 0) {
             u.sparkingTimer--;
             if (u.hp < u.blueHp) u.hp = Math.min(u.blueHp, u.hp + 0.6);
@@ -2022,7 +2311,9 @@
           if (u.stateTimer > 0) {
             u.stateTimer--;
             if ((u.state === 'attack' || u.state === 'super') && !u.hasHitThisSwing) {
-              const reach = u.attackType === 'super3' ? 270 : (u.attackType === 'super1' ? 230 : (u.attackType === 'heavy' || u.attackType === '2H' ? 125 : 95));
+              const sty = styleOf(u);
+              const baseReach = u.attackType === 'super3' ? 270 : (u.attackType === 'super1' ? 230 : (u.attackType === 'heavy' || u.attackType === '2H' ? 125 : 95));
+              const reach = baseReach * sty.reach * (u.attackType === 'heavy' ? sty.reachHeavy : 1);
               const hitX = u.x + u.facing * (reach * 0.55);
               if (Math.abs(hitX - enemy.x) < reach * 0.75 && Math.abs(u.y - enemy.y) < 85) {
                 u.hasHitThisSwing = true;
@@ -2031,6 +2322,7 @@
                 applyHit(u, enemy, dmgMap[u.attackType] || 60, 8, kbY, u.attackType);
               }
             }
+            if (u.stateTimer <= 0) u.armor = false;
             if (u.stateTimer <= 0 && ['attack', 'super', 'hit', 'block', 'taunt'].includes(u.state)) {
               u.state = u.y < FLOOR_Y ? 'jump' : 'idle';
               u.superDashArmor = false;
@@ -2050,6 +2342,7 @@
             pr.life = 0;
           } else {
             applyHit(shooter, target, pr.damage, 5, 0, 'proj');
+            if (pr.slow) target.slowT = Math.max(target.slowT || 0, pr.slow);
             pr.life = 0;
           }
         }
@@ -2143,10 +2436,36 @@
     // =========================================================================
     // 10. RENDERIZADO DEL CANVAS DE BATALLA Y HUD
     // =========================================================================
+    // Render PS1: el mundo se dibuja a 1/4 de resolución, se cuantiza el color con
+    // dithering Bayer y se amplía sin suavizado. El HUD se dibuja a resolución completa.
+    const LOW_SCALE = 0.25;
+    const LOW = { canvas: document.createElement('canvas'), ctx: null };
+    LOW.canvas.width = Math.round(ARENA_W * LOW_SCALE);
+    LOW.canvas.height = Math.round(ARENA_H * LOW_SCALE);
+    LOW.ctx = LOW.canvas.getContext('2d', { willReadFrequently: true });
+    const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    function ps1Dither(c) {
+      const w = c.canvas.width, h = c.canvas.height;
+      const img = c.getImageData(0, 0, w, h);
+      const d = img.data;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const t = (BAYER4[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 36;
+          const i = (y * w + x) * 4;
+          for (let k = 0; k < 3; k++) {
+            const v = Math.round((d[i + k] + t) / 40) * 40;
+            d[i + k] = v < 0 ? 0 : (v > 255 ? 255 : v);
+          }
+        }
+      }
+      c.putImageData(img, 0, 0);
+    }
+
     function renderBattle() {
       const canvas = document.getElementById('gameCanvas');
       if (!canvas || !game || document.getElementById('battleScreen').classList.contains('hidden')) return;
-      const ctx = canvas.getContext('2d');
+      const ctx = LOW.ctx;
+      ctx.setTransform(LOW_SCALE, 0, 0, LOW_SCALE, 0, 0);
       const st = game.stage;
 
       const bgGrad = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
@@ -2205,6 +2524,15 @@
 
       const f1 = getActive(game.p1);
       const f2 = getActive(game.p2);
+      // Estela de movimiento en ataques y supers (imágenes fantasma)
+      [[f1, 2.25], [f2, f2 && f2.isBoss ? 2.75 : 2.25]].forEach(([f, sc]) => {
+        if (!f || f.hp <= 0 || !['attack', 'super', 'superdash'].includes(f.state)) return;
+        for (let k = 3; k >= 1; k--) {
+          ctx.globalAlpha = 0.12 * (4 - k);
+          drawCharacterSprite(ctx, f.char, f.x - f.facing * k * 16, f.y, f.facing, f.state, game.frameCount - k, sc);
+        }
+        ctx.globalAlpha = 1;
+      });
       if (f1 && f1.hp > 0) {
         drawCharacterSprite(ctx, f1.char, f1.x, f1.y, f1.facing, f1.state, game.frameCount, 2.25);
       }
@@ -2229,14 +2557,22 @@
         ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
       });
 
-      drawHUD(ctx);
-
       if (game.screenFlash > 0) {
         ctx.fillStyle = game.flashColor;
         ctx.globalAlpha = Math.min(0.38, game.screenFlash * 0.03);
         ctx.fillRect(0, 0, ARENA_W, ARENA_H);
         ctx.globalAlpha = 1;
       }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ps1Dither(ctx);
+      // Volcado ampliado sin suavizado al lienzo principal, con sacudida al golpear fuerte
+      const mainCtx = canvas.getContext('2d');
+      const shk = game.shake > 0 ? (Math.random() - 0.5) * game.shake * 2 : 0;
+      mainCtx.imageSmoothingEnabled = false;
+      mainCtx.fillStyle = '#000';
+      mainCtx.fillRect(0, 0, ARENA_W, ARENA_H);
+      mainCtx.drawImage(LOW.canvas, shk, shk, ARENA_W, ARENA_H);
+      drawHUD(mainCtx);
     }
 
     function drawHUD(ctx) {
@@ -2378,14 +2714,18 @@
           keysDown[p2Keys.down] = pressed(13) || pad.axes[1] > 0.4;
         }
 
-        if (justPressed(12)) triggerAction(pNum, 'up');
-        if (justPressed(2)) triggerAction(pNum, 'light');
-        if (justPressed(3)) triggerAction(pNum, 'medium');
-        if (justPressed(1)) triggerAction(pNum, 'heavy');
-        if (justPressed(0)) triggerAction(pNum, 'superdash');
-        if (justPressed(5)) triggerAction(pNum, 'super');
-        if (justPressed(4)) triggerAction(pNum, 'assist1');
-        if (justPressed(7)) triggerAction(pNum, 'sparking');
+        const fire = (a) => {
+          if (pNum === 1) sendP1Action(a);
+          else if (appMode === 'local2p') triggerAction(2, a);
+        };
+        if (justPressed(12)) fire('up');
+        if (justPressed(2)) fire('light');
+        if (justPressed(3)) fire('medium');
+        if (justPressed(1)) fire('heavy');
+        if (justPressed(0)) fire('superdash');
+        if (justPressed(5)) fire('super');
+        if (justPressed(4)) fire('assist1');
+        if (justPressed(7)) fire('sparking');
       });
     }
 
@@ -2417,10 +2757,7 @@
       if (!wasDown) {
         Object.entries(p1Keys).forEach(([act, code]) => {
           if (code === e.code && !['left', 'right', 'down'].includes(act)) {
-            triggerAction(1, act);
-            if (appMode === 'online' && roomState.connected) {
-              broadcastMessage({ type: 'input', input: { [act]: true } });
-            }
+            sendP1Action(act);
           }
         });
         if (appMode === 'local2p') {
@@ -2625,49 +2962,33 @@
         pool.sort(() => Math.random() - 0.5);
         if (editingPlayer === 2) selectedP2Team = pool.slice(0, 3);
         else selectedTeam = pool.slice(0, 3);
+        if (editingPlayer !== 2) syncOwnTeam();
         audio.sfxSelect();
         renderSelectionUI();
       };
 
       // Controles de sala multijugador
       document.getElementById('btnCreateRoom').onclick = () => {
-        const code = (document.getElementById('roomCodeInput').value || 'ECLIPSE1').trim().toUpperCase().slice(0, 10);
-        document.getElementById('roomCodeInput').value = code;
-        roomState.code = code;
-        roomState.role = 'HOST';
-        roomState.connected = true;
-        setupNetworkChannel(code);
-        copyRoomLinkToClipboard(code);
-        broadcastMessage({ type: 'hello', code, team: selectedTeam });
+        startRoom('HOST');
+        copyRoomLinkToClipboard(roomState.code);
         audio.sfxSelect();
-        updateRoomStatusUI();
       };
 
       document.getElementById('btnJoinRoom').onclick = () => {
-        const code = (document.getElementById('roomCodeInput').value || 'ECLIPSE1').trim().toUpperCase().slice(0, 10);
-        document.getElementById('roomCodeInput').value = code;
-        roomState.code = code;
-        roomState.role = 'CLIENT';
-        roomState.connected = true;
-        setupNetworkChannel(code);
-        const fb = document.getElementById('roomShareFeedback');
-        if (fb) fb.textContent = `Conectando a la sala ${code}... Elige tu escuadrón de 3 luchadores.`;
-        broadcastMessage({ type: 'hello', code, team: selectedTeam });
+        startRoom('CLIENT');
         audio.sfxSelect();
-        updateRoomStatusUI();
       };
 
       document.getElementById('btnCopyRoomLink').onclick = () => {
-        const code = (document.getElementById('roomCodeInput').value || 'ECLIPSE1').trim().toUpperCase().slice(0, 10);
-        copyRoomLinkToClipboard(code);
+        copyRoomLinkToClipboard(sanitizeRoomCode(document.getElementById('roomCodeInput').value));
         audio.sfxSelect();
       };
 
       document.getElementById('btnSimPeer').onclick = () => {
         roomState.simPeer = !roomState.simPeer;
-        roomState.connected = roomState.simPeer;
-        const fb = document.getElementById('roomShareFeedback');
-        if (fb) fb.textContent = roomState.simPeer ? 'Simulación P2 activada. Pulsa ¡ENTRAR AL TORNEO! para probar el duelo.' : 'Simulación P2 desactivada.';
+        setRoomFeedback(roomState.simPeer
+          ? 'Simulación P2 activada: el rival será una IA local. Pulsa ¡ENTRAR AL TORNEO! para probar.'
+          : 'Simulación P2 desactivada.');
         updateRoomStatusUI();
         audio.sfxSelect();
       };
@@ -2684,10 +3005,13 @@
           startBattle(selectedP2Team, false, false, selectedP2Assists);
         } else if (appMode === 'online') {
           storyState.active = false;
-          if (roomState.connected) {
-            broadcastMessage({ type: 'start_match', p1Team: selectedTeam, stageId: selectedStageId });
+          if (isNetClient()) { setRoomFeedback('Solo el anfitrión puede iniciar el combate.'); return; }
+          if (!roomState.connected && !roomState.simPeer) {
+            setRoomFeedback(`Aún no hay rival. Comparte el enlace ?room=${roomState.code} y espera a que entre el Jugador 2.`);
+            return;
           }
           startBattle(selectedP2Team, false, false, selectedP2Assists);
+          netSend({ type: 'start' });
         } else if (appMode === 'training') {
           storyState.active = false;
           startBattle(['goliath', 'ignis', 'sakura'], false, true);
@@ -2703,25 +3027,29 @@
       };
 
       document.getElementById('btnBackToSelect').onclick = () => {
+        if (appMode === 'online') netSend({ type: 'leave' });
+        if (netEndTimer) { clearTimeout(netEndTimer); netEndTimer = null; }
         game = null;
         showScreen('selectScreen');
       };
 
-      // Controles táctiles (Botonera Arcade)
+      // Botonera arcade táctil y de ratón (Pointer Events: funciona en móvil y en PC)
       document.querySelectorAll('[data-touch]').forEach(btn => {
         const act = btn.dataset.touch;
-        const press = (e) => {
+        const isDir = ['left', 'right', 'down'].includes(act);
+        btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
-          if (['left', 'right', 'down'].includes(act)) keysDown[p1Keys[act]] = true;
-          else triggerAction(1, act);
-        };
+          if (isDir) keysDown[p1Keys[act]] = true;
+          else sendP1Action(act);
+        });
         const release = (e) => {
           e.preventDefault();
-          if (['left', 'right', 'down'].includes(act)) keysDown[p1Keys[act]] = false;
+          if (isDir) keysDown[p1Keys[act]] = false;
         };
-        btn.addEventListener('touchstart', press, { passive: false });
-        btn.addEventListener('touchend', release, { passive: false });
-        btn.addEventListener('touchcancel', release, { passive: false });
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
       });
 
       // Joycon / Stick Virtual Táctil
@@ -2762,7 +3090,7 @@
           if (dy < -maxR * 0.58) {
             if (!jumpTriggeredOnStick) {
               jumpTriggeredOnStick = true;
-              triggerAction(1, 'up');
+              sendP1Action('up');
             }
           } else {
             jumpTriggeredOnStick = false;
@@ -2808,9 +3136,16 @@
       if (globalTick % 4 === 0 && !document.getElementById('titleScreen').classList.contains('hidden')) {
         renderShowcase();
       }
-      if (game && !document.getElementById('battleScreen').classList.contains('hidden')) {
-        updateBattle();
-        renderBattle();
+      const battleVisible = !document.getElementById('battleScreen').classList.contains('hidden');
+      if (battleVisible) {
+        pollGamepads();
+        if (isNetClient()) syncClientDir();
+        if (game && !isNetClient()) updateBattle();
+        if (game) renderBattle();
+        // El anfitrión envía el estado del combate (~30 veces por segundo)
+        if (game && isNetHost() && p2pConn && p2pConn.open && game.frameCount % 2 === 0) {
+          netSend(serializeBattle());
+        }
       }
       requestAnimationFrame(mainLoop);
     }
@@ -2826,10 +3161,11 @@
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get('room');
       if (roomParam) {
-        const cleanCode = roomParam.trim().toUpperCase().slice(0, 10);
+        const cleanCode = sanitizeRoomCode(roomParam);
         document.getElementById('roomCodeInput').value = cleanCode;
         roomState.code = cleanCode;
         enterMode('online');
+        startRoom('CLIENT'); // al abrir el enlace se entra a la sala automáticamente
       }
 
       mainLoop();
